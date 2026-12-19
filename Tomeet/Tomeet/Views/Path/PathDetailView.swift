@@ -88,7 +88,12 @@ struct PathDetailView: View {
     private var bookList: some View {
         VStack(spacing: Spacing.sm) {
             ForEach(Array(path.books.enumerated()), id: \.element.id) { index, book in
-                bookRow(book, index: index)
+                NavigationLink {
+                    PathBookDetailView(path: path, pathBook: book, enrollment: currentEnrollment)
+                } label: {
+                    bookRow(book, index: index)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, Spacing.md)
