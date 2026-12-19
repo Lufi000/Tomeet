@@ -16,17 +16,7 @@ struct DesignSystemGuardTests {
     ///
     /// **此清单只应缩短，不应增长。**
     /// 每重画完一个页面，就从这里划掉一行 —— 这份清单就是重画进度表。
-    static let grandfathered: Set<String> = [
-        "Views/AI/AIAssistantView.swift",
-        "Views/AI/BookChatView.swift",
-        "Views/Home/BookCarouselView.swift",
-        "Views/Home/BookDetailView.swift",
-        "Views/Home/HomeView.swift",
-        "Views/Listen/ListenPlayerView.swift",
-        "Views/Listen/NowPlayingBar.swift",
-        "Views/Reader/MobiReaderView.swift",
-        "Views/Shared/ImportBookModifier.swift",
-    ]
+    static let grandfathered: Set<String> = []
 
     @Test func viewsContainNoDesignSystemViolations() throws {
         let violations = try DesignSystemScanner.scan(
@@ -47,9 +37,9 @@ struct DesignSystemGuardTests {
     // MARK: - 门禁自身的测试
 
     /// 豁免清单是重画进度表，只能变短。
-    @Test func exemptionListOnlyShrinks() {
-        #expect(DesignSystemGuardTests.grandfathered.count <= 9,
-                "豁免清单只应缩短：每重画完一个页面就划掉一行，不得新增")
+    @Test func exemptionListStaysEmpty() {
+        #expect(DesignSystemGuardTests.grandfathered.isEmpty,
+                "所有页面都已套用设计系统，不得再新增豁免")
     }
 
     /// 防呆：`viewsContainNoDesignSystemViolations()` 只断言"**没有**违规"。

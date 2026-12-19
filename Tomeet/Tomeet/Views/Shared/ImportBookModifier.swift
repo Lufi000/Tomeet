@@ -33,16 +33,16 @@ struct ImportBookModifier: ViewModifier {
             }
             .overlay {
                 if isImporting {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(.ultraThinMaterial)
-                        .frame(width: 160, height: 120)
-                        .overlay {
-                            VStack(spacing: 12) {
-                                ProgressView()
-                                Text("Importing...")
-                                    .font(.app(.subheadline))
-                            }
-                        }
+                    VStack(spacing: Spacing.sm) {
+                        ProgressView()
+                        Text("Importing…")
+                            .tText(.secondary)
+                    }
+                    .padding(Spacing.md)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                            .fill(.regularMaterial)
+                    )
                 }
             }
             .alert(alertTitle, isPresented: Binding(

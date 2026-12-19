@@ -10,6 +10,6 @@ enum SuggestedPrompts {
            let questions = initial.discussionQuestions, !questions.isEmpty {
             return Array(questions.prefix(3))
         }
-        return ["这本书讲了什么？", "介绍一下作者", "这本书能给我什么启发？"]
+        return ["What is this book about?", "Tell me about the author", "What can I take from this book?"]
     }
 }

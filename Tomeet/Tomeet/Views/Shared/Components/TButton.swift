@@ -2,13 +2,13 @@ import SwiftUI
 
 /// 全 App 统一的文字按钮。
 ///
-/// 吸收原先散落各处的三种写法 —— 同样是「导入一本书」，
-/// `HomeView` 是黑填充胶囊、`LibraryView` 是 accent 描边胶囊，长得完全不同。
+/// 样式交给系统 `.borderedProminent` / `.bordered`：按压态、禁用态、Dynamic Type
+/// 与无障碍都由系统负责。`controlSize(.large)` 让命中区达到 44pt 下限。
 struct TButton: View {
     enum Style {
-        /// 黑填充胶囊 + cream 文字。页面主行动（如「Add New Book」）。
+        /// 实心主按钮 —— 页面里最重要的动作。
         case primary
-        /// accent 描边胶囊 + accent 文字。次级行动（如「Import Book」）。
+        /// 描边次按钮 —— 次要动作。
         case secondary
     }
 
@@ -23,37 +23,29 @@ struct TButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .tText(.button, color: foreground)
-                // spec §4.1 把「按钮内边距」指给 md(24)。机械映射把旧的 xl(24)
-                // 带到了 lg(32)，让每个按钮比刻度表说的宽 16pt。
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.sm)
-                .background(background)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var foreground: Color {
-        switch style {
-        case .primary:   return Theme.cream
-        case .secondary: return Theme.accent
-        }
-    }
-
-    @ViewBuilder
-    private var background: some View {
         switch style {
         case .primary:
-            Capsule().fill(Theme.solidInk)
+            base
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accentFill)
         case .secondary:
-            Capsule().stroke(Theme.accent, lineWidth: 1.5)
+            base
+                .buttonStyle(.bordered)
+                .tint(Theme.accent)
         }
+    }
+
+    private var base: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.app(.headline, weight: .semibold))
+        }
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
     }
 }
 
-/// 圆形图标按钮。目前唯一使用者是聊天输入条的发送键。
+/// 圆形图标按钮（如聊天输入条的发送键）。44pt 命中区由 `.controlSize(.large)` 提供。
 struct TIconButton: View {
     private let systemName: String
     private let isEnabled: Bool
@@ -69,13 +61,27 @@ struct TIconButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .tIcon(.body, weight: .bold)
-                .foregroundStyle(isEnabled ? Theme.onSolid : Theme.inkTertiary)
-                // 例外：机械映射会把它撑到 xl(48)，对圆形发送键太大。
-                .frame(width: Spacing.lg, height: Spacing.lg)
-                .background(
-                    Circle().fill(isEnabled ? Theme.solidInk : Theme.inkFaint)
-                )
         }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .tint(Theme.accentFill)
         .disabled(!isEnabled)
     }
+}
+
+/// 自绘内容按钮的按压反馈。
+///
+/// `buttons.md › Best practices`：自定义按钮必须有按压态，否则会让人怀疑点击是否生效。
+struct PressableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == PressableButtonStyle {
+    static var pressable: PressableButtonStyle { PressableButtonStyle() }
 }

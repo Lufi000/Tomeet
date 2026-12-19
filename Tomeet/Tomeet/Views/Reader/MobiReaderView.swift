@@ -11,33 +11,32 @@ struct MobiReaderView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                HStack {
-                    Spacer()
-                    Button("Done") { closeBook(bookClose, orDismiss: dismiss) }
-                }
-
+            VStack(spacing: Spacing.lg) {
                 BookCoverView(book: book)
-                    .frame(width: 140)
+                    .frame(width: Spacing.hero * 2)
 
                 Text(book.title)
-                    .font(.app(.title2, weight: .bold))
+                    .tText(.sectionTitle)
                     .multilineTextAlignment(.center)
 
                 Text(book.author)
-                    .font(.app(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .tText(.secondary)
 
                 Text("MOBI reader is coming soon.")
-                    .font(.app(.body))
+                    .tText(.body)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-
-                Spacer()
+                    .padding(.horizontal, Spacing.lg)
             }
-            .padding()
-            // 系统内联标题字体无法定制，Done 挪进页面顶部
-            .toolbar(.hidden, for: .navigationBar)
+            .padding(Spacing.md)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.groupedCanvas)
+            .navigationTitle("MOBI Reader")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { closeBook(bookClose, orDismiss: dismiss) }
+                }
+            }
         }
         .onAppear {
             book.lastOpenedDate = .now

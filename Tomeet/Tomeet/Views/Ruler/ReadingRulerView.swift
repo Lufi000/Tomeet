@@ -6,8 +6,10 @@ import SwiftData
 /// 布局与换算全部交给 `RulerView` / `RulerLayout` / `ReadingMetrics`，
 /// 这里只负责取数（SwiftData → `GrowthBookInput`）和一份不依赖空间位置的文字列表。
 struct ReadingRulerView: View {
-    @Environment(BookOpening.self) private var bookOpening
+    /// 由设置传入：先收起设置 sheet，再打开书。缺省时退回全局 `BookOpening`。
+    var onOpenBook: ((Book) -> Void)? = nil
 
+    @Environment(BookOpening.self) private var bookOpening
     @Query private var books: [Book]
     @Query private var reflections: [Reflection]
 
@@ -46,9 +48,8 @@ struct ReadingRulerView: View {
             }
             .padding(.vertical, Spacing.sm)
         }
-        .background(Theme.canvas)
+        .background(Theme.groupedCanvas)
         .navigationTitle("The Long Shelf")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private var summary: some View {
@@ -56,7 +57,7 @@ struct ReadingRulerView: View {
             Text("\(rulerBooks.count) \(rulerBooks.count == 1 ? "book" : "books") finished")
                 .tText(.sectionTitle)
             Text("Each spine is one finished book, to scale. Thickness is estimated from page count; books without page data use 1.8 cm.")
-                .tText(.secondary, color: Theme.ink)
+                .tText(.secondary)
         }
         .padding(.horizontal, Spacing.md)
     }
@@ -78,7 +79,7 @@ struct ReadingRulerView: View {
                                 .tText(.cellTitle)
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(spineText(input))
-                                .tText(.meta, color: Theme.ink)
+                                .tText(.meta)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -90,7 +91,7 @@ struct ReadingRulerView: View {
                     .frame(minHeight: ReadingStats.minimumHitTarget)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityLabel("\(input.title), \(spineText(input))")
                 .accessibilityHint("Double tap to open this book")
             }
@@ -108,7 +109,7 @@ struct ReadingRulerView: View {
             Text("No finished books yet.")
                 .tText(.body)
             Text("Finish a book and its spine will appear here, measured against the next goal.")
-                .tText(.secondary, color: Theme.ink)
+                .tText(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.md)
@@ -124,6 +125,10 @@ struct ReadingRulerView: View {
 
     private func open(id: UUID) {
         guard let book = books.first(where: { $0.id == id }) else { return }
-        bookOpening.open(book, from: nil)
+        if let onOpenBook {
+            onOpenBook(book)
+        } else {
+            bookOpening.open(book, from: nil)
+        }
     }
 }

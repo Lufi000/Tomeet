@@ -1,38 +1,72 @@
 import SwiftUI
 import SwiftData
 
+/// 首页：继续在读的书 + 全部书的横向书架。
 struct HomeView: View {
-    /// 进「库」的入口回调 —— 顶栏那颗 ☰（原来靠底部标签栏）。
+    /// 进「书架」的入口（顶栏左侧）。
     let onOpenLibrary: () -> Void
-    /// 头像进 AI 设置。
+    /// 进设置（顶栏右侧）。
     let onOpenSettings: () -> Void
 
     @Query private var books: [Book]
     @Environment(BookOpening.self) private var bookOpening
     @State private var presentedListen: Book?
-    /// 轮播里各书封面在全局坐标系中的位置，由 `BookCarouselView` 上报。
+    /// 各书封面在全局坐标系中的位置，翻开动效据此从原位起飞。
     @State private var coverFrames: [UUID: CGRect] = [:]
-    /// 本次启动是否已经自动续读过 —— 保证一次启动只弹一次，关掉后不再打扰。
+    /// 本次启动是否已经自动续读过 —— 保证一次启动只弹一次。
     @State private var didAutoResume = false
+    @State private var showImportDialog = false
+    @State private var showFileImporter = false
 
     private var carouselBooks: [Book] {
         CarouselData.books(books)
     }
 
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Theme.canvas.ignoresSafeArea()
+    private var currentBook: Book? {
+        carouselBooks.first
+    }
 
-            if carouselBooks.isEmpty {
-                emptyState
-            } else {
-                // 点居中的书直接翻开它（原来先弹一个对话详情面板，已去掉）。
-                BookCarouselView(books: carouselBooks) { book in
-                    openBook(book)
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if carouselBooks.isEmpty {
+                    emptyState
+                } else {
+                    VStack(alignment: .leading, spacing: Spacing.xl) {
+                        if let currentBook {
+                            continueSection(currentBook)
+                        }
+                        librarySection
+                    }
+                    .padding(.vertical, Spacing.sm)
                 }
             }
-
-            header
+            .background(Theme.groupedCanvas)
+            .navigationTitle("Home")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onOpenLibrary) {
+                        Image(systemName: "books.vertical").tIcon(IconRole.control)
+                    }
+                    .accessibilityLabel("Library")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: onOpenSettings) {
+                        Image(systemName: "gearshape").tIcon(IconRole.control)
+                    }
+                    .accessibilityLabel("Settings")
+                }
+            }
+            .confirmationDialog(
+                "Import Books",
+                isPresented: $showImportDialog,
+                titleVisibility: .visible
+            ) {
+                Button("iCloud") { showFileImporter = true }
+            } message: {
+                Text(BookImporter.importDialogMessage)
+            }
+            .bookImportPresentation(isPresented: $showFileImporter)
         }
         .onChange(of: books, initial: false) { _, newBooks in
             reconcileStaleSelections(with: newBooks)
@@ -47,17 +81,128 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - 继续阅读
+
+    private func continueSection(_ book: Book) -> some View {
+        let started = book.readingProgress > 0
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text(started ? "Continue Reading" : "Start Reading")
+                .tText(.sectionTitle)
+                .padding(.horizontal, Spacing.md)
+
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                HStack(alignment: .top, spacing: Spacing.sm) {
+                    BookCoverView(book: book, style: .shelf)
+                        .frame(width: Spacing.xxl)
+                        .shelfShadow()
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(
+                                    key: BookCoverFramePreferenceKey.self,
+                                    value: [book.id: proxy.frame(in: .global)]
+                                )
+                            }
+                        }
+
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text(book.title)
+                            .tText(.cellTitle)
+                            .lineLimit(2)
+                        Text(book.author)
+                            .tText(.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: Spacing.xs)
+                        if started {
+                            ProgressView(value: book.readingProgress)
+                                .tint(Theme.accent)
+                            Text(progressLine(book))
+                                .tText(.meta)
+                                .monospacedDigit()
+                        } else {
+                            Text("Not started yet")
+                                .tText(.meta)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                TButton(started ? "Continue Reading" : "Start Reading", style: .primary) {
+                    openBook(book)
+                }
+                if book.hasAudio {
+                    Button("Listen") {
+                        presentedListen = book
+                    }
+                    .font(.app(.headline, weight: .semibold))
+                    .tint(Theme.accent)
+                    .frame(minHeight: ReadingStats.minimumHitTarget)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(Spacing.sm)
+            .tCard(radius: Radius.lg)
+            .padding(.horizontal, Spacing.md)
+        }
+    }
+
+    private func progressLine(_ book: Book) -> String {
+        // 已经开始的书至少显示 1%，避免「0% read」与进度条并排。
+        let percent = max(1, Int((book.readingProgress * 100).rounded()))
+        return "\(percent)% read"
+    }
+
+    // MARK: - 书架
+
+    private var librarySection: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Your Library")
+                    .tText(.sectionTitle)
+                Spacer()
+                Button("See All", action: onOpenLibrary)
+                    .font(.app(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(minHeight: ReadingStats.minimumHitTarget)
+            }
+            .padding(.horizontal, Spacing.md)
+
+            BookCarouselView(books: carouselBooks) { book in
+                openBook(book)
+            }
+        }
+    }
+
+    // MARK: - 空态
+
+    private var emptyState: some View {
+        TEmptyState(
+            illustration: "EmptyStateContinue",
+            title: "Nothing to Read Yet",
+            message: "Import a book and it will appear here, ready to open."
+        ) {
+            TButton("Import Book", style: .primary) {
+                showImportDialog = true
+            }
+        }
+        .padding(.top, Spacing.xxl)
+    }
+
+    // MARK: - 动作
+
     /// 启动后直接回到在读的那一页（Apple Books 的行为）。
     ///
     /// 每次启动只自动进一次：`didAutoResume` 挡住二次触发，所以关掉阅读器退回书架后
-    /// 不会又被弹进去。没有可续读的书（新用户、全读完）就安静停在书架。
+    /// 不会又被弹进去。没有可续读的书就安静停在首页。
     private func resumeReadingIfNeeded() {
         guard !didAutoResume else { return }
         didAutoResume = true
+        #if DEBUG
+        // 截屏钩子：停在首页，不自动进阅读器。
+        if ProcessInfo.processInfo.arguments.contains("--ui-snapshot-home") { return }
+        #endif
         guard bookOpening.request == nil else { return }  // 截图钩子已经开了就不抢
         guard let book = ResumeTarget.book(in: books) else { return }
-        // 不传原位坐标：冷启动时轮播还没上报封面位置，凭空从屏幕中央长出一张封面
-        // 比直接出现更怪。自动续读要的是「立刻回到那一页」，不是看动画。
+        // 冷启动时封面还没上报位置，不传原位坐标，避免封面从屏幕中央凭空长出。
         bookOpening.open(book, from: nil)
     }
 
@@ -65,85 +210,23 @@ struct HomeView: View {
         bookOpening.open(book, from: coverFrames[book.id])
     }
 
-    /// 仅供截图验证：`xcrun simctl launch <udid> com.ivy.Tomeet --ui-snapshot-reader`
-    /// 会直接打开轮播第一本书的阅读器。
-    ///
-    /// 模拟器没有可编程的点击接口，没有这个口子就没法给阅读器截图 ——
-    /// 而卷页是否顶到屏幕边缘这种事，纯逻辑测试证明不了，必须用眼睛看。
-    private func openReaderForSnapshotIfRequested() {
-        #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("--ui-snapshot-reader"),
-              let first = carouselBooks.first else { return }
-        // 等轮播上报完封面坐标再开，这样录到的是真的「从封面原位翻开」。
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
-            openBook(first)
-        }
-        #endif
-    }
-
-    /// 全屏页打开期间书可能在 Library tab 被删除,对账清掉指向已删对象的选中态,
-    /// 避免后续访问已失效的 SwiftData 对象。
+    /// 全屏页打开期间书可能在 Library 里被删除,对账清掉指向已删对象的选中态。
     private func reconcileStaleSelections(with currentBooks: [Book]) {
         let ids = Set(currentBooks.map(\.id))
         bookOpening.closeIfDeleted(existingIDs: ids)
         if let book = presentedListen, !ids.contains(book.id) { presentedListen = nil }
     }
 
-    // MARK: - 固定层
-
-    /// 顶部固定层：大标题在左，头像 + 进「库」的入口在右。不随轮播滚动。
-    ///
-    /// 只有那颗 ☰ 吃手势：标题与头像各自 `allowsHitTesting(false)`，
-    /// 中间那个 `Spacer` 本身没有命中区域 —— 空白处的触摸照旧穿到轮播上。
-    /// （原来是整块挂 `allowsHitTesting(false)`，加了按钮就不能那样了。）
-    private var header: some View {
-        VStack {
-            HStack(alignment: .top) {
-                Text("I'm\nNow\nReading")
-                    .font(.app(.largeTitle, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                    .allowsHitTesting(false)
-                Spacer()
-                Button(action: onOpenSettings) {
-                    Circle()
-                        .fill(LinearGradient(colors: [Theme.sendEnabled, Theme.accent],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("AI settings")
-                // 进书架的入口。Paper 的做法：顶栏最右一个 ☰，没有底部标签栏。
-                Button(action: onOpenLibrary) {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(.title3, weight: .medium))
-                        .foregroundStyle(Theme.solidInk)
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Library")
-                .padding(.leading, 4)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
-            Spacer()
+    /// 仅供截图验证：`xcrun simctl launch <udid> com.ivy.Tomeet --ui-snapshot-reader`
+    /// 会直接打开在读第一本书的阅读器。
+    private func openReaderForSnapshotIfRequested() {
+        #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("--ui-snapshot-reader"),
+              let first = carouselBooks.first else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            openBook(first)
         }
-    }
-
-    /// 空态:刺猬插画 + 引导。
-    private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image("EmptyStateContinue")
-                .renderingMode(.original)
-                .resizable()
-                .scaledToFit()
-                .frame(height: 160)
-            Text("Books you start reading will appear here.")
-                .font(.app(.subheadline))
-                .foregroundStyle(Theme.inkTertiary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
+        #endif
     }
 }

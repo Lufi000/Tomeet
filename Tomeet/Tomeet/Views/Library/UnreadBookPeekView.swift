@@ -125,7 +125,7 @@ struct UnreadBookPeekView: View {
     private var backdrop: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial)
-            Theme.solidInk.opacity(0.22)
+            Theme.shadow.opacity(0.22)
         }
         .compositingGroup()
         .opacity(min(t * 1.6, 1))
@@ -153,7 +153,7 @@ struct UnreadBookPeekView: View {
         .clipShape(
             RoundedRectangle(cornerRadius: lerpR(Peek.sourceCornerRadius, Radius.xl, t), style: .continuous)
         )
-        .shadow(color: Theme.solidInk.opacity(0.28 * t), radius: Peek.cardShadow, y: Spacing.xs * t)
+        .shadow(color: Theme.shadow.opacity(0.28 * t), radius: Peek.cardShadow, y: Spacing.xs * t)
         .scaleEffect(
             x: lerpR(source.width / cardWidth, 1, t),
             y: lerpR(source.height / cardHeight, 1, t),
@@ -191,9 +191,9 @@ struct UnreadBookPeekView: View {
             .mask(
                 LinearGradient(
                     stops: [
-                        .init(color: Theme.solidInk, location: 0),
-                        .init(color: Theme.solidInk, location: Peek.heroFadeStart),
-                        .init(color: Theme.solidInk.opacity(0), location: 1),
+                        .init(color: Theme.shadow, location: 0),
+                        .init(color: Theme.shadow, location: Peek.heroFadeStart),
+                        .init(color: Theme.shadow.opacity(0), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -210,7 +210,7 @@ struct UnreadBookPeekView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     BookCoverView(book: book)
                         .frame(width: cardWidth * Peek.coverWidthRatio)
-                        .shadow(color: Theme.solidInk.opacity(0.2), radius: Peek.coverShadow, y: Spacing.xs)
+                        .shadow(color: Theme.shadow.opacity(0.2), radius: Peek.coverShadow, y: Spacing.xs)
                         .padding(.top, Spacing.md)
 
                     Text(book.title)
@@ -243,9 +243,10 @@ struct UnreadBookPeekView: View {
                 Image(systemName: "xmark")
                     .tIcon(IconRole.emphasis, weight: .medium)
                     .foregroundStyle(Theme.inkSecondary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: ReadingStats.minimumHitTarget, height: ReadingStats.minimumHitTarget)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
+            .accessibilityLabel("Close")
             Spacer()
             Menu {
                 Button { dismiss { onListen() } } label: {
@@ -259,9 +260,10 @@ struct UnreadBookPeekView: View {
                 Image(systemName: "ellipsis")
                     .tIcon(IconRole.control, weight: .bold)
                     .foregroundStyle(Theme.inkSecondary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: ReadingStats.minimumHitTarget, height: ReadingStats.minimumHitTarget)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
+            .accessibilityLabel("More options")
         }
         .padding(.horizontal, Spacing.xs)
         .padding(.top, Spacing.xs)
@@ -289,14 +291,9 @@ struct UnreadBookPeekView: View {
     }
 
     private var startReadingButton: some View {
-        Button { dismiss { onStartReading() } } label: {
-            Text("Start Reading")
-                .tText(.button, color: Theme.cream)
-                .padding(.horizontal, Spacing.lg)
-                .padding(.vertical, Spacing.sm)
-                .background(Theme.solidInk, in: Capsule())
+        TButton("Start Reading", style: .primary) {
+            dismiss { onStartReading() }
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - 手势与收放

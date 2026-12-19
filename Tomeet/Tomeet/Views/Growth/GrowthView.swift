@@ -6,9 +6,12 @@ import SwiftData
 /// 高度与尺子同源：`ReadingMetrics.heightCM` 是唯一换算入口，
 /// `GrowthEngine.snapshot` 是纯函数，重复求值不会重复解锁。
 struct GrowthView: View {
+    /// 打开一本书（设置里由 RootView 收起 sheet 后再打开）。
+    var onOpenBook: ((Book) -> Void)? = nil
+
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// 动物格的列宽随 Dynamic Type 放大，AX 字号下自然降为单列，不截断条件文案。
+    /// 动物格的列宽随 Dynamic Type 放大，AX 字号下自然降为单列。
     @ScaledMetric(relativeTo: .body) private var cellMinWidth: CGFloat = Spacing.hero
 
     @State private var snapshot: GrowthSnapshot?
@@ -17,13 +20,11 @@ struct GrowthView: View {
     @State private var loadFailed = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
-                    Text("Growth")
-                        .tText(.pageTitle)
-                        .padding(.horizontal, Spacing.md)
-
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                if loadFailed {
+                    unavailable
+                } else if let snapshot {
                     if showsUnlock, !newlyUnlocked.isEmpty {
                         unlockBanner
                             .padding(.horizontal, Spacing.md)
@@ -33,36 +34,27 @@ struct GrowthView: View {
                                     : .scale(scale: 0.92).combined(with: .opacity)
                             )
                     }
-
-                    if let snapshot {
-                        header(snapshot)
-                        if let goal = snapshot.nextGoal {
-                            nextGoalCard(goal)
-                        }
-                        animalWall(snapshot)
-                        rulerLink
-                    } else {
-                        ProgressView()
-                            .tint(Theme.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, Spacing.hero)
-                            .accessibilityLabel("Loading your growth")
+                    header(snapshot)
+                    if let goal = snapshot.nextGoal {
+                        nextGoalCard(goal)
                     }
+                    animalWall(snapshot)
+                    rulerLink
+                } else {
+                    ProgressView()
+                        .tint(Theme.accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Spacing.hero)
+                        .accessibilityLabel("Loading your growth")
                 }
-                .padding(.vertical, Spacing.sm)
             }
-            .background(Theme.canvas)
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .animation(reduceMotion ? nil : .spring(duration: 0.45), value: showsUnlock)
-            .sensoryFeedback(.success, trigger: newlyUnlocked.count)
-            .alert("Growth unavailable", isPresented: $loadFailed) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Your reading history couldn't be loaded. Try again in a moment.")
-            }
-            .task { load() }
+            .padding(.vertical, Spacing.sm)
         }
+        .background(Theme.groupedCanvas)
+        .navigationTitle("Growth")
+        .animation(reduceMotion ? nil : .spring(duration: 0.45), value: showsUnlock)
+        .sensoryFeedback(.success, trigger: newlyUnlocked.count)
+        .task { load() }
     }
 
     // MARK: - Hero
@@ -70,8 +62,8 @@ struct GrowthView: View {
     private func header(_ snapshot: GrowthSnapshot) -> some View {
         let total = snapshot.totals
         return VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Total height")
-                .tText(.secondary, color: Theme.ink)
+            Text("Total Height")
+                .tText(.meta)
 
             heightValue(total.heightCM)
                 .accessibilityLabel(
@@ -79,16 +71,16 @@ struct GrowthView: View {
                 )
 
             Text("\(total.finishedBooks) books finished · \(total.reflections) reflections")
-                .tText(.meta, color: Theme.ink)
+                .tText(.meta)
 
             if total.finishedBooks == 0 {
                 Text("Finish your first book and the ant moves in.")
-                    .tText(.secondary, color: Theme.ink)
+                    .tText(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.md)
-        .tCard()
+        .tCard(radius: Radius.lg)
         .padding(.horizontal, Spacing.md)
     }
 
@@ -100,7 +92,7 @@ struct GrowthView: View {
                     .tText(.pageTitle)
                     .monospacedDigit()
                 Text("cm")
-                    .tText(.secondary, color: Theme.ink)
+                    .tText(.secondary)
             }
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -108,7 +100,7 @@ struct GrowthView: View {
                     .tText(.pageTitle)
                     .monospacedDigit()
                 Text("cm")
-                    .tText(.secondary, color: Theme.ink)
+                    .tText(.secondary)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -116,8 +108,8 @@ struct GrowthView: View {
 
     private func nextGoalCard(_ goal: NextGoal) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Next goal")
-                .tText(.meta, color: Theme.ink)
+            Text("Next Goal")
+                .tText(.meta)
 
             HStack(spacing: Spacing.sm) {
                 Image(systemName: goal.animal.symbolName)
@@ -127,9 +119,9 @@ struct GrowthView: View {
 
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(goal.animal.name)
-                        .tText(.sectionTitle)
+                        .tText(.cellTitle)
                     Text(goal.animal.rule.goalText)
-                        .tText(.secondary, color: Theme.ink)
+                        .tText(.secondary)
                 }
             }
 
@@ -139,7 +131,7 @@ struct GrowthView: View {
                 .accessibilityValue("\(Int((goal.progress * 100).rounded())) percent")
 
             Text(goal.remainingText)
-                .tText(.meta, color: Theme.ink)
+                .tText(.meta)
         }
         .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,10 +170,10 @@ struct GrowthView: View {
                 .frame(minWidth: Spacing.xl, minHeight: Spacing.xl)
 
             Text(animal.name)
-                .tText(.body, color: Theme.ink)
+                .tText(.body)
 
             Text(unlocked ? "Unlocked" : animal.rule.goalText)
-                .tText(.meta, color: Theme.ink)
+                .tText(.meta)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -196,7 +188,7 @@ struct GrowthView: View {
 
     private var rulerLink: some View {
         NavigationLink {
-            ReadingRulerView()
+            ReadingRulerView(onOpenBook: onOpenBook)
         } label: {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "books.vertical")
@@ -206,17 +198,18 @@ struct GrowthView: View {
                     Text("The Long Shelf")
                         .tText(.cellTitle)
                     Text("Every finished book as a spine, to scale.")
-                        .tText(.meta, color: Theme.ink)
+                        .tText(.meta)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .tIcon(IconRole.badge)
                     .foregroundStyle(Theme.inkSecondary)
+                    .accessibilityHidden(true)
             }
             .padding(Spacing.md)
             .tCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .padding(.horizontal, Spacing.md)
     }
 
@@ -233,7 +226,7 @@ struct GrowthView: View {
                 Text(unlockTitle)
                     .tText(.cellTitle)
                 Text("A new animal joined your shelf.")
-                    .tText(.secondary, color: Theme.ink)
+                    .tText(.secondary)
             }
 
             Spacer()
@@ -251,14 +244,14 @@ struct GrowthView: View {
                         height: ReadingStats.minimumHitTarget
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityLabel("Dismiss unlock")
         }
         .padding(.leading, Spacing.md)
         .padding(.vertical, Spacing.xs)
         .background(
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .fill(Theme.userBubble)
+                .fill(Theme.accentSoft)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(unlockTitle). A new animal joined your shelf.")
@@ -268,6 +261,24 @@ struct GrowthView: View {
         let names = newlyUnlocked.map(\.name)
         if names.count == 1 { return "\(names[0]) unlocked" }
         return "\(names.joined(separator: ", ")) unlocked"
+    }
+
+    // MARK: - Error
+
+    private var unavailable: some View {
+        VStack(spacing: Spacing.sm) {
+            Text("Growth couldn't be loaded.")
+                .tText(.body)
+            Text("Try again in a moment.")
+                .tText(.secondary)
+            TButton("Try Again", style: .secondary) {
+                loadFailed = false
+                load()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(Spacing.md)
+        .padding(.horizontal, Spacing.md)
     }
 
     // MARK: - Data

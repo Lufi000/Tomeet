@@ -84,6 +84,17 @@ struct ReaderSettingsTests {
         #expect(settings.spacingPreset == .normal)
     }
 
+    @Test func fontSizeAdjustmentClampsToRange() {
+        let settings = ReaderSettings()
+        for _ in 0..<20 { settings.adjustFontSize(by: ReaderSettings.fontSizeStep) }
+        #expect(settings.fontSizeOffset == ReaderSettings.maxFontSizeOffset)
+        #expect(!settings.canIncreaseFontSize)
+
+        for _ in 0..<40 { settings.adjustFontSize(by: -ReaderSettings.fontSizeStep) }
+        #expect(settings.fontSizeOffset == ReaderSettings.minFontSizeOffset)
+        #expect(!settings.canDecreaseFontSize)
+    }
+
     @Test func allPresetsAreDistinct() {
         let signatures = Set(SpacingPreset.allCases.map {
             "\($0.lineSpacing)-\($0.paragraphSpacing)-\($0.lineHeightMultiple)"

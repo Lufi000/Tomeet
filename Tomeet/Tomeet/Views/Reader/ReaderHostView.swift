@@ -56,7 +56,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
         }
 
         func applyThemeIfNeeded() {
-            let theme = viewModel.settings?.theme ?? .original
+            let theme = viewModel.resolvedTheme
             guard appliedTheme != theme else { return }
             appliedTheme = theme
             for case let pageVC as ReaderPageVC in pages.values {
@@ -109,7 +109,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
             guard index >= 0, index < viewModel.totalPages else { return nil }
             if let cached = pages[index] { return cached }
             guard let text = viewModel.session?.pageMap.textPage(globalIndex: index) else { return nil }
-            let theme = viewModel.settings?.theme ?? .original
+            let theme = viewModel.resolvedTheme
             // 内衬必须取自分页上下文：分页算换行宽度、这里算文字位置，两边不一致就会错位。
             let insets = viewModel.paginationContext?.resolvedInsets.uiEdgeInsets ?? Self.defaultInsets
             let pageVC = ReaderPageVC(theme: theme, insets: insets)
@@ -207,7 +207,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
         private let titleRule = UIView()
         /// 引文块左侧的竖线；一页可能有多段引文，一次画完。
         private let quoteRules = QuoteRuleView()
-        private let theme: ReaderTheme
+        private var theme: ReaderTheme
         private let insets: UIEdgeInsets
 
         /// 用户选了字并挑了一个高亮颜色。参数：**章内** canonical 区间、选中原文、颜色。
@@ -231,6 +231,8 @@ struct ReaderHostView: UIViewControllerRepresentable {
         }
 
         override func loadView() {
+            // 选择菜单 / 放大镜的明暗跟随阅读主题，而不是 App 外观。
+            overrideUserInterfaceStyle = theme.isDark ? .dark : .light
             textView.isEditable = false
             // 可选中才能长按选字做高亮。滚动仍禁用：翻页交给 UIPageViewController。
             textView.isSelectable = true
@@ -377,9 +379,22 @@ struct ReaderHostView: UIViewControllerRepresentable {
             }
         }
 
-        func apply(theme: ReaderTheme) {
-            textView.backgroundColor = UIColor(theme.backgroundColor)
-            titleRule.backgroundColor = UIColor(theme.accentColor)
+        func apply(theme newTheme: ReaderTheme) {
+            let didChange = theme != newTheme
+            theme = newTheme
+            overrideUserInterfaceStyle = newTheme.isDark ? .dark : .light
+            textView.backgroundColor = UIColor(newTheme.backgroundColor)
+            titleRule.backgroundColor = UIColor(newTheme.accentColor)
+            quoteRules.color = UIColor(newTheme.textColor).withAlphaComponent(ChapterPager.quoteRuleOpacity)
+            guard didChange else { return }
+            // 只重上墨色：文字、标题仍是原来那份排版，不触发重新分页。
+            if let attributed = textView.attributedText, attributed.length > 0 {
+                textView.attributedText = ChapterPager.applyingTheme(newTheme, to: attributed)
+            }
+            if let title = titleLabel.attributedText, title.length > 0 {
+                titleLabel.attributedText = ChapterPager.applyingTheme(newTheme, to: title)
+            }
+            view.setNeedsLayout()
         }
 
         func configure(text: TextPage, highlights: [Highlight] = []) {
@@ -392,7 +407,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
             var pageInsets = insets
             if let header {
                 pageInsets.top += header.totalHeight
-                titleLabel.attributedText = header.text
+                titleLabel.attributedText = ChapterPager.applyingTheme(theme, to: header.text)
                 titleRule.backgroundColor = UIColor(theme.accentColor)
             }
             textView.textContainerInset = pageInsets
@@ -400,7 +415,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
             titleRule.isHidden = header == nil
             view.setNeedsLayout()
 
-            let attributed = resolveImages(in: text.text)
+            let attributed = ChapterPager.applyingTheme(theme, to: resolveImages(in: text.text))
             textView.attributedText = applyHighlights(highlights, to: attributed, pageRange: text.characterRange)
         }
 

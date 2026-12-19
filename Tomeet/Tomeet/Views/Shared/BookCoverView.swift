@@ -55,18 +55,16 @@ struct BookCoverView: View {
                         .scaledToFill()
                 } else {
                     ZStack {
-                        Theme.shell
+                        Theme.fill
                         Image(systemName: "book.closed")
-                            // 图标永远走 SF Pro —— SF Symbols 没有圆体变体，
-                            // 挂上文字字体只会落到回退字形。
                             .tIcon(.title)
-                            .foregroundStyle(Theme.inkTertiary)
+                            .foregroundStyle(Theme.inkSecondary)
                     }
                 }
             }
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(Theme.onSolid.opacity(0.15), lineWidth: 0.5)
+                shape.strokeBorder(Theme.onScrim.opacity(0.15), lineWidth: 0.5)
             }
             .task {
                 await loadEmbeddedCover()

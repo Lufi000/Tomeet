@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 角标。吸收 `BookGridCell` 里内边距不一致的两处（6/2 与 5）。
+/// 角标：封面上的「NEW」与音频标记。
 struct TBadge: View {
     private enum Kind {
         case text(String)
@@ -13,7 +13,7 @@ struct TBadge: View {
         self.kind = kind
     }
 
-    /// accent 胶囊文字角标，如封面左上角的「NEW」。
+    /// 强调色胶囊文字角标，如封面左上角的「NEW」。
     static func text(_ text: String) -> TBadge {
         TBadge(kind: .text(text))
     }
@@ -27,20 +27,19 @@ struct TBadge: View {
         switch kind {
         case .text(let text):
             Text(text)
-                .tText(.hint, color: Theme.onSolid)
+                .font(.app(.caption2, weight: .bold))
+                .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, Spacing.xs)
-                // 角标是 8 网格**下沿**的元素：纵向取半步。
-                // 取整档会让胶囊变成一颗药丸 —— 它的高度本来就只有十几点。
                 .padding(.vertical, Spacing.halfStep)
-                .background(Capsule().fill(Theme.accent))
+                .background(Capsule().fill(Theme.accentFill))
                 .padding(Spacing.xs)
 
         case .icon(let systemName):
             Image(systemName: systemName)
                 .tIcon(.caption, weight: .semibold)
-                .foregroundStyle(Theme.onSolid)
+                .foregroundStyle(Theme.onScrim)
                 .padding(Spacing.xs)
-                .background(Circle().fill(Theme.solidInk.opacity(0.65)))
+                .background(Circle().fill(Theme.scrim))
                 .padding(Spacing.xs)
         }
     }

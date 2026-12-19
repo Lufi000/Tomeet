@@ -11,6 +11,15 @@ extension NSAttributedString.Key {
     static let tomeetImage = NSAttributedString.Key("tomeetImage")
     /// 引文区间标记：渲染端据此在缩进槽里画左侧竖线。
     static let tomeetQuote = NSAttributedString.Key("tomeetQuote")
+    /// 文字在主题里的角色（正文 / 引文 / 强调）。换主题时据此重上墨色，不必重新分页。
+    static let tomeetThemeRole = NSAttributedString.Key("tomeetThemeRole")
+}
+
+/// 一段文字在主题里的角色。分页时写进 `NSAttributedString`，渲染端只按角色上色。
+enum ThemeTextRole: String, Sendable {
+    case text
+    case quote
+    case accent
 }
 
 /// 一页渲染内容：排版后的文本 + 该页在所属章节全文字符串中的绝对字符区间。
@@ -309,7 +318,7 @@ enum ChapterPager {
     /// 引文字号相对正文小多少 pt。
     private static let quoteFontSizeDelta: CGFloat = 1
     /// 引文墨色透明度（弱一档）。
-    private static let quoteInkOpacity: CGFloat = 0.75
+    static let quoteInkOpacity: CGFloat = 0.75
 
     /// 章标题字号相对正文字号的倍数。跟正文同源派生，用户改字号时标题跟着变。
     private static let chapterTitleScale: CGFloat = 1.5
@@ -342,6 +351,7 @@ enum ChapterPager {
                 paragraphSpacing: 0
             ),
             .foregroundColor: uiColor(from: context.theme.accentColor),
+            .tomeetThemeRole: ThemeTextRole.accent.rawValue as NSString,
         ])
 
         // 量一次高度给渲染端用。渲染端不重算 —— 两端各自量必然出现 ±1pt 的差，
@@ -460,16 +470,18 @@ enum ChapterPager {
                 )
                 let color = level >= 2 ? accentColor : textColor
                 append(runs, to: result, font: headingFont, style: headingStyle,
-                       color: color, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK)
+                       color: color, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
+                       role: level >= 2 ? .accent : .text)
 
             case let .paragraph(runs):
                 append(runs, to: result, font: baseFont, style: bodyStyle,
-                       color: textColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK)
+                       color: textColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
+                       role: .text)
 
             case let .quote(runs):
                 append(runs, to: result, font: quoteFont, style: quoteStyle,
                        color: quoteColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
-                       isQuote: true)
+                       isQuote: true, role: .quote)
 
             case let .image(ref):
                 result.append(imageAttachment(ref, baseURL: baseURL, context: context, insets: insets))
@@ -576,7 +588,8 @@ enum ChapterPager {
         accentColor: UIColor,
         noteFont: UIFont,
         isCJK: Bool,
-        isQuote: Bool = false
+        isQuote: Bool = false,
+        role: ThemeTextRole
     ) {
         for run in runs {
             guard !run.text.isEmpty else { continue }
@@ -589,15 +602,43 @@ enum ChapterPager {
                 attributes[.foregroundColor] = accentColor
                 attributes[.baselineOffset] = noteFont.pointSize * 0.45
                 attributes[.tomeetNoteref] = noteID
+                attributes[.tomeetThemeRole] = ThemeTextRole.accent.rawValue as NSString
             } else {
                 attributes[.font] = emphasized(font, run.emphasis, isCJK: isCJK)
                 attributes[.foregroundColor] = color
+                attributes[.tomeetThemeRole] = role.rawValue as NSString
             }
             if isQuote {
                 attributes[.tomeetQuote] = true
             }
             result.append(NSAttributedString(string: run.text, attributes: attributes))
         }
+    }
+
+    /// 按角色把已排版的文字重上当前主题的墨色（不改任何排版属性）。
+    /// 换主题走这条路：只重上色，不重新解析/分页。
+    static nonisolated func applyingTheme(
+        _ theme: ReaderTheme,
+        to attributed: NSAttributedString
+    ) -> NSAttributedString {
+        guard attributed.length > 0 else { return attributed }
+        let mutable = NSMutableAttributedString(attributedString: attributed)
+        let textColor = uiColor(from: theme.textColor)
+        let quoteColor = textColor.withAlphaComponent(quoteInkOpacity)
+        let accentColor = uiColor(from: theme.accentColor)
+        let fullRange = NSRange(location: 0, length: mutable.length)
+        mutable.enumerateAttribute(.tomeetThemeRole, in: fullRange) { value, range, _ in
+            guard let raw = value as? NSString,
+                  let role = ThemeTextRole(rawValue: raw as String) else { return }
+            let color: UIColor
+            switch role {
+            case .text: color = textColor
+            case .quote: color = quoteColor
+            case .accent: color = accentColor
+            }
+            mutable.addAttribute(.foregroundColor, value: color, range: range)
+        }
+        return mutable
     }
 
     /// 按强调加载字体。CJK 字体没有真斜体，合成斜体会被系统拉斜、观感差，

@@ -2,7 +2,7 @@ import Combine
 import SwiftData
 import SwiftUI
 
-/// 全屏阅读器外壳：加载/错误/就绪三分支，支持悬浮菜单、目录与主题设置 Sheet。
+/// 全屏阅读器外壳：加载 / 错误 / 就绪三分支；底部工具行直达目录、主题设置与书签。
 struct ReaderView: View {
     let book: Book
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +12,6 @@ struct ReaderView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(ReadingTimeTracker.self) private var readingTracker
     @State private var viewModel: ReaderViewModel
-    @State private var showMenu = false
     @State private var showChrome = true
     @State private var chromeHideTask: Task<Void, Never>?
     @State private var showContents = false
@@ -30,6 +29,8 @@ struct ReaderView: View {
             content
         }
         .foregroundStyle(themeForeground)
+        // 状态栏与选择菜单跟随阅读主题的明暗；自动夜间时交给系统外观。
+        .preferredColorScheme(readerColorScheme)
         // 顶栏那个 × 只长在就绪态里（`content` 的 `.ready` 分支才有 `topBar`）。
         // 于是加载一旦卡住或失败，整页就没有任何退出口 —— 人被关在阅读器里出不来。
         // 没就绪时在这里补一个。
@@ -40,9 +41,19 @@ struct ReaderView: View {
         }
         .onAppear {
             let settings = ReaderSettings.fetchOrCreate(in: modelContext)
+            #if DEBUG
+            // 仅供截图验证：`--ui-snapshot-theme=ink` 强制切到指定阅读主题。
+            if let theme = snapshotTheme() {
+                settings.theme = theme
+                settings.autoNightTheme = false
+                try? modelContext.save()
+            }
+            #endif
             viewModel.modelContext = modelContext
             viewModel.reloadAnnotations()
             viewModel.apply(settings: settings)
+            // 首次进入时把系统外观同步给 VM（自动夜间要靠它选主题）。
+            viewModel.updateAppearance(isDark: colorScheme == .dark)
             viewModel.loadBook(pageSize: currentSize, safeAreaInsets: currentSafeAreaInsets)
             readingTracker.begin(.reading)
         }
@@ -70,7 +81,20 @@ struct ReaderView: View {
             let wantsThemes = args.contains("--ui-snapshot-themes")
             guard wantsContents || wantsThemes else { return }
             try? await Task.sleep(for: .seconds(2))
-            if wantsContents { showContents = true } else { showThemes = true }
+            if wantsContents {
+                showContents = true
+            } else {
+                showThemes = true
+                if let themeArg = args.first(where: { $0.hasPrefix("--ui-snapshot-sheet-theme=") }),
+                   let theme = ReaderTheme(rawValue: String(themeArg.dropFirst("--ui-snapshot-sheet-theme=".count))) {
+                    try? await Task.sleep(for: .seconds(2))
+                    viewModel.settings?.setTheme(theme, isDarkAppearance: colorScheme == .dark)
+                    try? modelContext.save()
+                    if let settings = viewModel.settings {
+                        viewModel.apply(settings: settings)
+                    }
+                }
+            }
             #endif
         }
         .onReceive(readingFlushTimer) { _ in flushReadingTime() }
@@ -89,9 +113,18 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $showContents) {
             ContentsSheet(book: book, viewModel: viewModel)
+                .preferredColorScheme(readerColorScheme)
         }
         .sheet(isPresented: $showThemes) {
-            ThemesSettingsSheet(settings: viewModel.settings ?? ReaderSettings())
+            ThemesSettingsSheet(
+                settings: viewModel.settings ?? ReaderSettings(),
+                onThemeChange: {
+                    if let settings = viewModel.settings {
+                        viewModel.apply(settings: settings)
+                    }
+                }
+            )
+            .preferredColorScheme(readerColorScheme)
         }
         .fullScreenCover(isPresented: $showListen) {
             ListenPlayerView(book: book)
@@ -106,7 +139,7 @@ struct ReaderView: View {
     /// 未就绪时的退出口。与就绪态顶栏那个 × 同一个动作、同一个尺寸，只是位置独立 ——
     /// 它不能依赖 `content` 走到哪个分支。
     private var escapeButton: some View {
-        circleButton(icon: "xmark", diameter: chromeControlDiameter) {
+        circleButton(icon: "xmark", label: "Close book", diameter: chromeControlDiameter) {
             closeBook(bookClose, orDismiss: dismiss)
         }
         .padding(.horizontal, Spacing.md)
@@ -148,6 +181,7 @@ struct ReaderView: View {
                     viewModel.loadBook(pageSize: currentSize, safeAreaInsets: currentSafeAreaInsets)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.accentFill)
             }
         case .ready:
             // 卷页要顶到屏幕四边（Apple Books 效果），但正文不能压到灵动岛/Home 指示条。
@@ -171,9 +205,6 @@ struct ReaderView: View {
                         bottomBar
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
-                        overlayMenu
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                            .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
 
                     // 用完脚注得能回来。这个按钮**不参与 chrome 自动隐藏** ——
@@ -212,17 +243,16 @@ struct ReaderView: View {
         HStack(spacing: Spacing.xs) {
             if showsChapterTitleInChrome {
                 Text(currentChapterTitle)
-                    .tText(.hint, color: chromeColor)
+                    .tText(.meta, color: chromeColor)
                     .lineLimit(1)
             }
             Spacer()
-            circleButton(icon: "xmark", diameter: chromeControlDiameter) {
+            circleButton(icon: "xmark", label: "Close book", diameter: chromeControlDiameter) {
                 closeBook(bookClose, orDismiss: dismiss)
             }
         }
+        // 顶栏高 44pt，正好落在 44pt 的垂直边距里（不再加内边距，否则压到正文）。
         .padding(.horizontal, Spacing.md)
-        // 上边距 44pt = 34pt 控件 + 上下各留几点的余量（正文区从 103pt 开始）
-        .padding(.top, Spacing.xs)
     }
 
     /// 脚注返回：`↩ 191`（原页码），对齐 Apple Books 的置顶返回条。
@@ -241,7 +271,8 @@ struct ReaderView: View {
             .padding(.vertical, Spacing.xs)
             .background(Capsule().fill(.ultraThinMaterial))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
+        .accessibilityLabel("Return to page \(returnPageNumber)")
         .padding(Spacing.md)
     }
 
@@ -250,14 +281,15 @@ struct ReaderView: View {
         (viewModel.footnoteReturnIndex ?? 0) + 1
     }
 
-    /// 浮层控件的直径。受 `ChapterPager.minimumVerticalMargin` 约束：
-    /// 底边距 44pt 要塞下按钮行、上边距 44pt 要塞下章名行 + 关闭键。
-    private var chromeControlDiameter: CGFloat { 34 }
+    /// 浮层控件的直径：HIG 的 44pt 最小触控区。
+    /// 上边距 = 安全区 + 44pt（`ChapterPager.minimumVerticalMargin`），一行正好放下。
+    private var chromeControlDiameter: CGFloat { ReadingStats.minimumHitTarget }
 
     /// Apple Books 风格的原生圆形按钮：半透明圆形底 + SF Symbol。
     private func circleButton(
         icon: String,
-        diameter: CGFloat = 44,
+        label: String,
+        diameter: CGFloat = ReadingStats.minimumHitTarget,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -271,7 +303,8 @@ struct ReaderView: View {
                         .overlay(Circle().stroke(themeForeground.opacity(0.1), lineWidth: 0.5))
                 )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
+        .accessibilityLabel(label)
     }
 
     private var currentChapterTitle: String {
@@ -290,32 +323,37 @@ struct ReaderView: View {
     /// 的话，用户把边距调小又会压回去。
     private var bottomBar: some View {
         HStack(spacing: Spacing.xs) {
-            if book.hasAudio {
-                circleButton(icon: "headphones", diameter: chromeControlDiameter) {
-                    showListen = true
-                    scheduleChromeHide()
-                }
+            // 目录与主题设置直接放到底栏：常用动作一眼可见，少一次展开。
+            circleButton(icon: "list.bullet", label: "Contents", diameter: chromeControlDiameter) {
+                showContents = true
+                scheduleChromeHide()
+            }
+            circleButton(icon: "textformat", label: "Themes & Settings", diameter: chromeControlDiameter) {
+                showThemes = true
+                scheduleChromeHide()
             }
             // 书签：已加则实心。点一下切换，不弹面板（对齐 Apple Books）。
             circleButton(
                 icon: viewModel.isCurrentPageBookmarked ? "bookmark.fill" : "bookmark",
+                label: viewModel.isCurrentPageBookmarked ? "Remove bookmark" : "Add bookmark",
                 diameter: chromeControlDiameter
             ) {
                 viewModel.toggleBookmark()
                 scheduleChromeHide()
             }
-            circleButton(icon: "list.bullet", diameter: chromeControlDiameter) {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    showMenu.toggle()
+            if book.hasAudio {
+                circleButton(icon: "headphones", label: "Listen to audiobook", diameter: chromeControlDiameter) {
+                    showListen = true
+                    scheduleChromeHide()
                 }
-                scheduleChromeHide()
             }
 
             Spacer()
 
             Text("\(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
-                .tText(.meta, color: themeForeground.opacity(0.5))
+                .tText(.meta, color: themeForeground.opacity(0.7))
                 .monospacedDigit()
+                .accessibilityLabel("Page \(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
         }
         .padding(.horizontal, Spacing.md)
     }
@@ -364,67 +402,27 @@ struct ReaderView: View {
         }
     }
 
-    // MARK: - 悬浮菜单
-
-    private var readerMenu: some View {
-        VStack(alignment: .trailing, spacing: Spacing.xs) {
-            pillButton(
-                title: "Contents · \(Int((book.readingProgress * 100).rounded()))%",
-                icon: "list.bullet"
-            ) {
-                showMenu = false
-                showContents = true
-            }
-
-            pillButton(title: "Themes & Settings", icon: "textformat") {
-                showMenu = false
-                showThemes = true
-            }
-        }
-    }
-
-    private func pillButton(title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.xs) {
-                Text(title)
-                    .tText(.button, color: themeForeground)
-                Image(systemName: icon)
-                    .tIcon(IconRole.control, weight: .semibold)
-            }
-            .foregroundStyle(themeForeground)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(
-                Capsule()
-                    .fill(.ultraThinMaterial)
-                    .overlay(Capsule().stroke(themeForeground.opacity(0.12), lineWidth: 0.5))
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// 弹出的菜单（Contents / Themes 药丸），贴着底栏往上长。
-    private var overlayMenu: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Spacer()
-            if showMenu {
-                readerMenu
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-            }
-            // 占位：把菜单顶在底栏之上，别盖住底栏那一行。
-            Color.clear.frame(height: chromeControlDiameter)
-        }
-        .padding(.horizontal, Spacing.md)
-    }
-
     // MARK: - Chrome visibility
+
+    #if DEBUG
+    private func snapshotTheme() -> ReaderTheme? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let arg = args.first(where: { $0.hasPrefix("--ui-snapshot-theme=") }) else { return nil }
+        return ReaderTheme(rawValue: String(arg.dropFirst("--ui-snapshot-theme=".count)))
+    }
+    #endif
+
+    /// 阅读主题的明暗决定状态栏与选择菜单的明暗；自动夜间交给系统外观。
+    private var readerColorScheme: ColorScheme? {
+        guard let settings = viewModel.settings, !settings.autoNightTheme else { return nil }
+        return viewModel.resolvedTheme.isDark ? .dark : .light
+    }
 
     private func toggleChrome() {
         showChrome.toggle()
         if showChrome {
             scheduleChromeHide()
         } else {
-            showMenu = false
             chromeHideTask?.cancel()
         }
     }
@@ -435,7 +433,6 @@ struct ReaderView: View {
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.2)) {
-                showMenu = false
                 showChrome = false
             }
         }

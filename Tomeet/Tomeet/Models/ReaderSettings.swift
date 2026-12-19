@@ -170,7 +170,7 @@ final class ReaderSettings {
             + abs(current.2 - preset.lineHeightMultiple) * 10
     }
 
-    /// 当前主题。若持久化值异常则回退到 `.paper`（全 App 米色主题）。
+    /// 当前主题。若持久化值异常则回退到 `.paper`（默认暖纸主题）。
     var theme: ReaderTheme {
         get { ReaderTheme(rawValue: themeRawValue) ?? .paper }
         set { themeRawValue = newValue.rawValue }
@@ -181,12 +181,24 @@ final class ReaderSettings {
         CGFloat(17 + fontSizeOffset)
     }
 
+    /// 字号偏移的允许范围与步长（阅读设置面板的 +/− 共用）。
+    static let minFontSizeOffset: Double = -4
+    static let maxFontSizeOffset: Double = 6
+    static let fontSizeStep: Double = 1
+
+    var canDecreaseFontSize: Bool { fontSizeOffset > Self.minFontSizeOffset }
+    var canIncreaseFontSize: Bool { fontSizeOffset < Self.maxFontSizeOffset }
+
+    func adjustFontSize(by delta: Double) {
+        fontSizeOffset = min(max(fontSizeOffset + delta, Self.minFontSizeOffset), Self.maxFontSizeOffset)
+    }
+
     /// 从 ModelContext 读取全局设置；不存在时创建并插入。
     static func fetchOrCreate(in context: ModelContext) -> ReaderSettings {
         let descriptor = FetchDescriptor<ReaderSettings>()
         if let existing = try? context.fetch(descriptor).first {
-            // 一次性迁移：旧默认纯黑 Original → 全 App 米色 Paper。
-            // 区分不了"默认继承"还是"主动选择"，统一按产品决策收敛到 App 配色。
+            // 一次性迁移：旧默认 Original → Paper。
+            // 区分不了"默认继承"还是"主动选择"，统一收敛到默认暖纸主题。
             if existing.theme == .original {
                 existing.theme = .paper
                 try? context.save()

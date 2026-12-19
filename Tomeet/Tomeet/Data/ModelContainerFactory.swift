@@ -27,10 +27,8 @@ enum ModelContainerFactory {
         } else {
             configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly)
         }
-        return try ModelContainer(
-            for: schema,
-            migrationPlan: TomeetMigrationPlan.self,
-            configurations: [configuration]
-        )
+        // 不用 staged migration plan：真机 iOS 27 上 V1→V2 staged migration 会在启动时卡死
+        // （进程挂起 5 分钟以上，白屏）。V2 只做加法，交给 Core Data 自动轻量迁移即可。
+        return try ModelContainer(for: schema, configurations: [configuration])
     }
 }

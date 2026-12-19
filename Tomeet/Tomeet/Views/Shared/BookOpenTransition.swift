@@ -47,7 +47,7 @@ struct BookOpenTransition: View {
             // 1. 压暗书架。**必须在阅读器之下** —— 它上面只该盖封面。
             //    画在阅读器之上会把正文一起压灰：t=1 之后那层黑不会自己走开，
             //    整页阅读器就永远蒙着一层 22% 的纱。
-            Theme.solidInk
+            Theme.shadow
                 .opacity(isAnimated ? Open.backdropDim * BookOpenGeometry.backdropDim(at: t) : 0)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -76,7 +76,7 @@ struct BookOpenTransition: View {
         BookCoverView(book: request.book)
             .frame(width: pose.width, height: pose.height)
             .shadow(
-                color: Theme.solidInk.opacity(0.3 * pose.lift),
+                color: Theme.shadow.opacity(0.3 * pose.lift),
                 radius: Open.coverShadow,
                 y: Open.coverShadowY
             )

@@ -1,82 +1,80 @@
 import SwiftUI
 
-/// Home 的横向书封轮播:左右滑动切换图书,松手吸附居中,居中书最大最清晰。
-/// 顶部标题与底部 Add New Book 由 HomeView 固定层负责,这里只画轮播。
+/// 首页的横向书架：封面在上、书名作者在下，点任意一本直接打开。
+///
+/// 列宽随 Dynamic Type 放大，长书名换行不截断。
+/// 每张封面把全局坐标通过 preference 上报，翻开动效从原位起飞。
 struct BookCarouselView: View {
     let books: [Book]
-    /// 点已居中的书:打开详情面板。点侧边的书只会滚到居中。
     let onOpen: (Book) -> Void
 
-    @State private var centeredID: UUID?
+    @ScaledMetric(relativeTo: .body) private var itemWidth: CGFloat = 140
 
     var body: some View {
-        GeometryReader { stage in
-            let itemWidth = stage.size.width * 0.42
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 16) {
-                    ForEach(books) { book in
-                        item(book, width: itemWidth, stageWidth: stage.size.width)
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: Spacing.sm) {
+                ForEach(books) { book in
+                    Button {
+                        onOpen(book)
+                    } label: {
+                        item(book)
                     }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $centeredID)
-            // 首尾书也能滚到屏幕中心
-            .contentMargins(.horizontal, (stage.size.width - itemWidth) / 2,
-                            for: .scrollContent)
-            .onAppear { centeredID = books.first?.id }
-            .onChange(of: books.map(\.id)) { _, ids in
-                // 居中的书被删(或尚未居中)时退到第一本
-                if let id = centeredID, !ids.contains(id) {
-                    centeredID = ids.first
-                } else if centeredID == nil {
-                    centeredID = ids.first
+                    .buttonStyle(.pressable)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(accessibilityLabel(for: book))
+                    .accessibilityHint("Opens the book")
                 }
             }
+            .scrollTargetLayout()
+            .padding(.horizontal, Spacing.md)
         }
+        .scrollTargetBehavior(.viewAligned)
     }
 
-    private func item(_ book: Book, width: CGFloat, stageWidth: CGFloat) -> some View {
-        Button {
-            if centeredID == book.id {
-                onOpen(book)
-            } else {
-                withAnimation(.spring) { centeredID = book.id }
-            }
-        } label: {
-            VStack(spacing: 8) {
-                BookCoverView(book: book)
-                    .frame(width: width)
-                    // 把封面在本帧中的全局坐标上报给呈现层，翻开动效据此从原位起飞。
-                    // 读的是布局框（`visualEffect` 的缩放不改布局），而只有居中的那本
-                    // 才会被点开，那时缩放正好是 1，两者重合。
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: BookCoverFramePreferenceKey.self,
-                                value: [book.id: proxy.frame(in: .global)]
-                            )
-                        }
+    private func item(_ book: Book) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            BookCoverView(book: book, style: .shelf)
+                .frame(width: itemWidth)
+                .shelfShadow()
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: BookCoverFramePreferenceKey.self,
+                            value: [book.id: proxy.frame(in: .global)]
+                        )
                     }
-                Text(book.title)
-                    .font(.app(.headline, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                Text(book.author)
-                    .font(.app(.caption))
-                    .foregroundStyle(Theme.inkSecondary)
-                    .lineLimit(1)
+                }
+                .overlay(alignment: .topLeading) {
+                    if book.showsNewBadge { TBadge.text("NEW") }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if book.hasAudio { TBadge.icon("headphones") }
+                }
+
+            Text(book.title)
+                .tText(.cellTitle)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Text(book.author)
+                .tText(.meta)
+                .lineLimit(1)
+            if let progress = book.progressText {
+                Text("\(progress) read")
+                    .tText(.meta, color: Theme.accent)
             }
-            .frame(width: width)
         }
-        .buttonStyle(.plain)
-        // visualEffect 只改呈现不改布局,滚动中逐帧拿到位置
-        .visualEffect { content, proxy in
-            let midX = proxy.frame(in: .global).midX
-            return content
-                .scaleEffect(CarouselScale.scale(midX: midX, screenWidth: stageWidth))
-                .opacity(CarouselScale.opacity(midX: midX, screenWidth: stageWidth))
+        .frame(width: itemWidth, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func accessibilityLabel(for book: Book) -> String {
+        var parts = ["\(book.title), by \(book.author)"]
+        if let progress = book.progressText {
+            parts.append("\(progress) read")
         }
+        if book.hasAudio {
+            parts.append("has audiobook")
+        }
+        return parts.joined(separator: ", ")
     }
 }

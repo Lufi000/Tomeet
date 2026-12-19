@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Testing
 @testable import Tomeet
 
@@ -110,6 +111,59 @@ struct ReaderViewModelTests {
         }
         try #require(viewModel.phase == .ready)
         #expect(viewModel.totalPages != firstTotal, "边距变化应改变总页数")
+    }
+
+
+    /// 换主题只重上墨色、不重新解析/分页：会话不变，按角色重上色的文字切到新主题色。
+    @MainActor
+    @Test func changingThemeRecolorsWithoutRepagination() async throws {
+        let book = Book(title: "VM Sample", author: "A", format: .epub)
+        book.sourceFileName = "fixture"
+        let (viewModel, _) = try makeFixtureViewModel(book: book)
+        let settings = ReaderSettings(theme: .paper)
+        viewModel.apply(settings: settings)
+        await viewModel.loadBook(pageSize: CGSize(width: 390, height: 700))
+        var waited = 0
+        while viewModel.phase != .ready && waited < 100 {
+            try await Task.sleep(for: .milliseconds(20))
+            waited += 1
+        }
+        try #require(viewModel.phase == .ready)
+        let firstSession = try #require(viewModel.session)
+        let page = try #require(viewModel.session?.pageMap.textPage(globalIndex: viewModel.currentGlobalIndex))
+
+        // 模拟在 Themes & Settings 里点 Ink：面板的回调会立刻 apply，不关面板也不重新分页。
+        settings.setTheme(.ink, isDarkAppearance: false)
+        viewModel.apply(settings: settings)
+        #expect(viewModel.resolvedTheme == .ink, "解析后的主题应切到 Ink")
+        #expect(viewModel.phase == .ready, "换主题不应把阅读页打回 loading")
+        #expect(viewModel.session === firstSession, "换主题不应重新解析/分页")
+
+        let recolored = ChapterPager.applyingTheme(.ink, to: page.text)
+        let expectedText = UIColor(ReaderTheme.ink.textColor)
+        var foundTextRun = false
+        recolored.enumerateAttribute(
+            .tomeetThemeRole,
+            in: NSRange(location: 0, length: recolored.length)
+        ) { value, range, _ in
+            guard let raw = value as? NSString,
+                  ThemeTextRole(rawValue: raw as String) == .text else { return }
+            let color = recolored.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? UIColor
+            if color == expectedText { foundTextRun = true }
+        }
+        #expect(foundTextRun, "正文角色应被重上为主题文字色")
+    }
+
+    /// 自动夜间：App 启动时系统外观已经是深色，也要解析到深色主题。
+    @MainActor
+    @Test func autoNightResolvesDarkThemeFromInitialAppearance() {
+        let settings = ReaderSettings(autoNightTheme: true, lightTheme: .paper, darkTheme: .ink)
+        let book = Book(title: "X", author: "A", format: .epub)
+        let viewModel = ReaderViewModel(book: book, provider: { _ in nil })
+        viewModel.apply(settings: settings)
+        #expect(viewModel.resolvedTheme == .paper)
+        viewModel.updateAppearance(isDark: true)
+        #expect(viewModel.resolvedTheme == .ink)
     }
 
     /// 改字号会整本重排：位置必须**跟着文字走**，而不是跟着页码走。

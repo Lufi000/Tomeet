@@ -3,9 +3,10 @@ import SwiftData
 
 /// AI 设置：内置 Tomeet AI 与用户自带 provider 二选一。
 /// 配置里没有 key —— key 只进 Keychain，页面上从不回显。
+///
+/// 没有自己的 `NavigationStack`：作为设置页的 push 目标使用。
 struct ProviderSettingsView: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
 
     @State private var configs: [LLMProviderConfig] = []
     @State private var selectedID = LLMProviderConfig.builtIn.id
@@ -14,50 +15,43 @@ struct ProviderSettingsView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section("AI provider") {
-                    ForEach(configs) { config in
-                        providerRow(config)
-                    }
-                    .onDelete(perform: delete)
+        List {
+            Section("AI provider") {
+                ForEach(configs) { config in
+                    providerRow(config)
                 }
+                .onDelete(perform: delete)
+            }
 
-                Section {
-                    Button {
-                        editing = nil
-                        showsEditor = true
-                    } label: {
-                        Label("Add your own provider", systemImage: "plus")
-                    }
-                    .tint(Theme.accent)
-                } footer: {
-                    Text("OpenAI-compatible endpoints only. Keys are stored in the iOS Keychain on this device — never in the library, preferences, or logs.")
-                        .tText(.hint)
+            Section {
+                Button {
+                    editing = nil
+                    showsEditor = true
+                } label: {
+                    Label("Add your own provider", systemImage: "plus")
                 }
+                .tint(Theme.accent)
+            } footer: {
+                Text("OpenAI-compatible endpoints only. Keys are stored in the iOS Keychain on this device — never in the library, preferences, or logs.")
+                    .tText(.hint)
+            }
 
-                Section {
-                    Text("AI answers can be wrong. Check important details against the book.")
-                        .tText(.hint)
-                }
+            Section {
+                Text("AI answers can be wrong. Check important details against the book.")
+                    .tText(.hint)
             }
-            .navigationTitle("AI Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-            .sheet(isPresented: $showsEditor) {
-                ProviderEditorSheet(config: editing) { load() }
-            }
-            .alert("Something went wrong", isPresented: errorBinding) {
-                Button("OK", role: .cancel) { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? "")
-            }
-            .task { load() }
         }
+        .navigationTitle("AI Provider")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsEditor) {
+            ProviderEditorSheet(config: editing) { load() }
+        }
+        .alert("Something went wrong", isPresented: errorBinding) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .task { load() }
     }
 
     private func providerRow(_ config: LLMProviderConfig) -> some View {
@@ -79,8 +73,9 @@ struct ProviderSettingsView: View {
                         .foregroundStyle(Theme.accent)
                 }
             }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityAddTraits(selectedID == config.id ? .isSelected : [])
     }
 

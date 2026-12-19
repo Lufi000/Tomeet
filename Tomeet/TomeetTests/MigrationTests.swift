@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import SwiftData
 import Testing
 @testable import Tomeet
@@ -17,7 +18,7 @@ struct MigrationTests {
         var v1Container: ModelContainer? = try ModelContainerFactory.makeV1(at: url)
         do {
             let context = ModelContext(try #require(v1Container))
-            let book = Book(
+            let book = TomeetSchemaV1.Book(
                 id: bookID,
                 title: "Migration Book",
                 author: "Old Author",
@@ -71,6 +72,43 @@ struct MigrationTests {
         #expect(records.first?.seconds == 300)
         let reflections = try context.fetch(FetchDescriptor<Reflection>())
         #expect(reflections.first?.rating == 4)
+    }
+
+    /// 真机已发布库的 V1 模型哈希（从实际旧库 Z_METADATA 拷出）。
+    /// V1 只要有一点字段变化，哈希就对不上旧库，staged migration 报 unknown model version → 启动闪退。
+    @Test func v1ModelHashesMatchPublishedStore() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tomeet-v1-hashes-\(UUID().uuidString).store")
+        let container = try ModelContainerFactory.makeV1(at: url)
+        withExtendedLifetime(container) {}
+
+        var db: OpaquePointer?
+        #expect(sqlite3_open(url.path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        #expect(sqlite3_prepare_v2(db, "SELECT Z_PLIST FROM Z_METADATA", -1, &statement, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        #expect(sqlite3_step(statement) == SQLITE_ROW)
+        let count = Int(sqlite3_column_bytes(statement, 0))
+        let data = Data(bytes: sqlite3_column_blob(statement, 0)!, count: count)
+        let start = try #require(data.range(of: Data("bplist".utf8)))
+        let plist = try #require(
+            try PropertyListSerialization.propertyList(from: data[start.lowerBound...], format: nil) as? [String: Any]
+        )
+        let hashes = try #require(plist["NSStoreModelVersionHashes"] as? [String: Data])
+
+        let published: [String: String] = [
+            "Book": "a97f1fd3577a28ebfd67fea3e914b00999a4ec1ba24a4f18228adcd7c06d3edb",
+            "Bookmark": "5a9167da5ca1eb23c863fb29284f79274a2ce40d8a86e63d6b3c8b703de1211c",
+            "DailyReading": "13a0aa54cb49a2f494c37447c580886095eadc3616c853ed5f3c6aa2aecb6b89",
+            "Highlight": "1b13826e0b52f7f924aaa90fed675b41f2ce2cd75267702b952d064d54b47163",
+            "ReaderSettings": "b135582b8f3115f9bef920e9b41836f710a34f27709f9d56d720bd1542873f06",
+        ]
+        #expect(hashes.count == published.count)
+        for (name, expected) in published {
+            let actual = hashes[name]?.map { String(format: "%02x", $0) }.joined()
+            #expect(actual == expected, "V1 \(name) 的模型哈希和已发布库不一致")
+        }
     }
 
     @Test func v2ModelsAreAllRegistered() {

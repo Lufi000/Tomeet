@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 迷你播放条：钉在 TabBar 上方，显示正在听的书 + 进度 + 播放/暂停。
-/// 点卡片主体展开全屏播放器（数据全部来自 AudioPlayerService，与所在页面无关）。
+/// 迷你播放条：钉在标签栏上方，显示正在听的书 + 进度 + 播放/暂停。
+/// 浮在内容之上，用材质底与圆角（`materials.md`：材质属于浮动功能层）。
+/// 左侧信息区与右侧播放键是两个独立的可点区域，VoiceOver 都能到达。
 struct NowPlayingBar: View {
     @Environment(AudioPlayerService.self) private var player
     let onExpand: () -> Void
@@ -13,66 +14,77 @@ struct NowPlayingBar: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 12) {
-            if let book = player.currentBook {
-                BookCoverView(book: book)
-                    .frame(width: 36)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(book.title)
-                        .font(.app(.subheadline, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                    Text("讲书 · \(book.author)")
-                        .font(.app(.caption2))
-                        .foregroundStyle(Theme.inkTertiary)
-                        .lineLimit(1)
+        HStack(spacing: Spacing.sm) {
+            Button {
+                if player.currentBook != nil {
+                    onExpand()
                 }
-            } else {
-                // 加载中：书还没挂上，先给转圈占位
-                ProgressView()
-                    .tint(Theme.accent)
-                    .controlSize(.small)
-                Text("加载中…")
-                    .font(.app(.subheadline))
-                    .foregroundStyle(Theme.inkSecondary)
+            } label: {
+                HStack(spacing: Spacing.sm) {
+                    if let book = player.currentBook {
+                        BookCoverView(book: book)
+                            .frame(width: Spacing.xl)
+                        VStack(alignment: .leading, spacing: Spacing.halfStep) {
+                            Text(book.title)
+                                .tText(.cellTitle)
+                                .lineLimit(1)
+                            Text("Audiobook · \(book.author)")
+                                .tText(.meta)
+                                .lineLimit(1)
+                        }
+                    } else {
+                        ProgressView()
+                            .tint(Theme.accent)
+                            .controlSize(.small)
+                        Text("Loading…")
+                            .tText(.secondary)
+                    }
+                    Spacer(minLength: Spacing.xs)
+                }
+                .contentShape(Rectangle())
             }
-
-            Spacer()
+            .buttonStyle(.pressable)
+            .disabled(player.currentBook == nil)
+            .accessibilityLabel(expandLabel)
 
             Button {
                 player.togglePlayPause()
             } label: {
                 Image(systemName: player.state == .playing ? "pause.circle.fill" : "play.circle.fill")
-                    .tIcon(.title)
+                    .tIcon(.title2)
                     .foregroundStyle(Theme.accent)
+                    .frame(
+                        width: ReadingStats.minimumHitTarget,
+                        height: ReadingStats.minimumHitTarget
+                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .disabled(player.currentBook == nil)
+            .accessibilityLabel(player.state == .playing ? "Pause" : "Play")
         }
-        .padding(.horizontal, 14)
-        .frame(height: 56)
+        .padding(.horizontal, Spacing.sm)
+        .frame(minHeight: Spacing.xxl)
         .background {
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Theme.card)
-                // 底部细进度条：scaleEffect 按 leading 锚点伸缩，省去 GeometryReader
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                    .fill(.regularMaterial)
+                // 底部细进度条：scaleEffect 按 leading 锚点伸缩
                 Theme.accent
-                    .frame(height: 3)
+                    .frame(height: Spacing.halfStep)
                     .scaleEffect(x: progressFraction, anchor: .leading)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .shadow(color: Theme.shadow.opacity(0.12), radius: 8, y: 2) // design-system-exempt: 阴影模糊半径，与圆角刻度无关
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            // 加载中没有可展开的书，忽略点击
-            if player.currentBook != nil {
-                onExpand()
-            }
+        .padding(.horizontal, Spacing.sm)
+        .padding(.bottom, Spacing.xs)
+    }
+
+    private var expandLabel: String {
+        if let book = player.currentBook {
+            return "Now playing: \(book.title). Open player."
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
+        return "Loading audiobook"
     }
 
     private var progressFraction: Double {

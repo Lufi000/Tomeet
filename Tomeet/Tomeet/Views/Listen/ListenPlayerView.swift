@@ -1,61 +1,71 @@
 import SwiftData
 import SwiftUI
 
-/// 全屏听书播放器：封面 + 进度 + 控制区。风格沿用阅读器主题语义。
+/// 全屏听书播放器：封面 + 进度 + 控制区。
 /// 听书时长统计在 AudioPlayerService 里按播放状态计，这里只管进度写回。
 struct ListenPlayerView: View {
     let book: Book
     @Environment(AudioPlayerService.self) private var player
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .body) private var coverWidth: CGFloat = Spacing.xxl * 3
+
     @State private var durationMinutes: Int?
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 28) {
-                HStack {
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .tIcon(.title2)
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
-                }
-                .padding()
-
-                BookCoverView(book: book)
-                    .frame(width: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .shadow(radius: 16)
-
-                VStack(spacing: 6) {
-                    Text(book.title)
-                        .font(.app(.title3, weight: .semibold))
-                    Text(subtitle)
-                        .font(.app(.subheadline))
-                        .foregroundStyle(.secondary)
-                }
-
-                switch player.state {
-                case .failed(let message):
-                    VStack(spacing: 12) {
-                        Text(message)
-                            .font(.app(.body))
-                            .foregroundStyle(.secondary)
-                        Button("重试") {
-                            Task { await player.load(book: book) }
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                default:
-                    controls
-                }
-
+        VStack(spacing: Spacing.lg) {
+            HStack {
                 Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .tIcon(IconRole.control, weight: .semibold)
+                        .foregroundStyle(Theme.ink)
+                        .frame(
+                            width: ReadingStats.minimumHitTarget,
+                            height: ReadingStats.minimumHitTarget
+                        )
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Close player")
             }
-            .foregroundStyle(.white)
+
+            Spacer(minLength: 0)
+
+            BookCoverView(book: book)
+                .frame(width: coverWidth)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .shadow(color: Theme.shadow.opacity(0.2), radius: 16, y: Spacing.xs) // design-system-exempt: 阴影模糊半径，与圆角刻度无关
+
+            VStack(spacing: Spacing.halfStep) {
+                Text(book.title)
+                    .tText(.sectionTitle)
+                    .multilineTextAlignment(.center)
+                Text(subtitle)
+                    .tText(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, Spacing.md)
+
+            switch player.state {
+            case .failed(let message):
+                VStack(spacing: Spacing.sm) {
+                    Text(message)
+                        .tText(.secondary)
+                        .multilineTextAlignment(.center)
+                    TButton("Try Again", style: .primary) {
+                        Task { await player.load(book: book) }
+                    }
+                }
+            default:
+                controls
+            }
+
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, Spacing.md)
+        .padding(.bottom, Spacing.sm)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.groupedCanvas.ignoresSafeArea())
         .task {
             await player.load(book: book)
         }
@@ -77,14 +87,14 @@ struct ListenPlayerView: View {
 
     private var subtitle: String {
         if let durationMinutes {
-            return "讲书 · 约 \(durationMinutes) 分钟"
+            return "Audiobook · about \(durationMinutes) min"
         }
-        return "讲书"
+        return "Audiobook"
     }
 
     private var controls: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 4) {
+        VStack(spacing: Spacing.md) {
+            VStack(spacing: Spacing.halfStep) {
                 Slider(
                     value: Binding(
                         get: { player.currentTime },
@@ -92,43 +102,68 @@ struct ListenPlayerView: View {
                     ),
                     in: 0...max(player.duration, 1)
                 )
+                .tint(Theme.accent)
+                .accessibilityLabel("Playback position")
+
                 HStack {
                     Text(formatTime(player.currentTime))
                     Spacer()
                     Text("-\(formatTime(max(0, player.duration - player.currentTime)))")
                 }
-                .font(.app(.caption).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .tText(.meta)
+                .monospacedDigit()
             }
-            .padding(.horizontal, 32)
 
-            HStack(spacing: 48) {
+            HStack(spacing: Spacing.xl) {
                 Button { player.skip(by: -15) } label: {
-                    Image(systemName: "gobackward.15").font(.title)
+                    Image(systemName: "gobackward.15")
+                        .tIcon(IconRole.emphasis)
+                        .foregroundStyle(Theme.ink)
+                        .frame(
+                            width: ReadingStats.minimumHitTarget,
+                            height: ReadingStats.minimumHitTarget
+                        )
                 }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Back 15 seconds")
+
                 Button { player.togglePlayPause() } label: {
                     Image(systemName: player.state == .playing ? "pause.circle.fill" : "play.circle.fill")
-                        .font(.system(size: 72))
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: Spacing.xxl, height: Spacing.xxl)
                 }
+                .buttonStyle(.pressable)
+                .accessibilityLabel(player.state == .playing ? "Pause" : "Play")
+
                 Button { player.skip(by: 15) } label: {
-                    Image(systemName: "goforward.15").font(.title)
+                    Image(systemName: "goforward.15")
+                        .tIcon(IconRole.emphasis)
+                        .foregroundStyle(Theme.ink)
+                        .frame(
+                            width: ReadingStats.minimumHitTarget,
+                            height: ReadingStats.minimumHitTarget
+                        )
                 }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Forward 15 seconds")
             }
-            .foregroundStyle(.white)
 
             Button { player.cycleRate() } label: {
                 Text(rateLabel)
                     .font(.app(.subheadline, weight: .semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(.white.opacity(0.15)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(Theme.accent)
+            .accessibilityLabel("Playback speed")
+            .accessibilityValue(rateLabel)
         }
     }
 
     private var rateLabel: String {
-        // %g：1.25→"1.25x"、2.0→"2x"、0.75→"0.75x"；1.0 特判为 "1.0x"（与预设标签一致）
+        // %g：1.25→"1.25x"、2.0→"2x"；1.0 特判为 "1.0x"（与预设标签一致）
         player.rate == 1.0 ? "1.0x" : String(format: "%gx", player.rate)
     }
 

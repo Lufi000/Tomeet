@@ -2,8 +2,7 @@ import SwiftUI
 
 /// 设计系统活文档。仅 `#Preview`，不参与 App 运行。
 ///
-/// 改 `Metrics.swift` / `Theme.swift` 任一个值，回到这里就能立刻看到全局效果 ——
-/// 比翻 5 个页面快得多。重画某个页面时，也从这里挑组件。
+/// 改 `Metrics.swift` / `Theme.swift` 任一个值，回到这里就能立刻看到全局效果。
 struct ComponentGallery: View {
     var body: some View {
         ScrollView {
@@ -13,12 +12,11 @@ struct ComponentGallery: View {
                 section("TButton") { buttons }
                 section("TBadge") { badges }
                 section("TCard") { cards }
-                section("TPageHeader") { pageHeaders }
                 section("TEmptyState") { emptyStates }
             }
             .padding(Spacing.md)
         }
-        .background(Theme.canvas)
+        .background(Theme.groupedCanvas)
     }
 
     // MARK: - 分组容器
@@ -39,19 +37,19 @@ struct ComponentGallery: View {
 
     private var textRoles: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            // pageTitle 用竖排三行展示，与首页真实用法一致
-            Text("Page\nTitle").tText(.pageTitle)
+            Text("Page Title").tText(.pageTitle)
+            Text("Page subtitle").tText(.pageSubtitle)
             Text("Section Title").tText(.sectionTitle)
-            Text("Body —— 正文、列表行标题、AI 回复").tText(.body)
-            Text("Secondary —— 描述、副标题").tText(.secondary)
-            Text("Meta —— 进度、作者").tText(.meta)
-            Text("Hint —— 占位符、Thinking").tText(.hint)
-            // 颜色逃生门
-            Text("Body with color override").tText(.body, color: Theme.accent)
+            Text("Cell Title").tText(.cellTitle)
+            Text("Body — paragraphs, list rows, AI replies").tText(.body)
+            Text("“A line worth keeping.”").tText(.quote)
+            Text("Secondary — descriptions, subtitles").tText(.secondary)
+            Text("Meta — progress, dates").tText(.meta)
+            Text("Hint — placeholders, helper text").tText(.hint)
+            Text("Button Role").tText(.button)
         }
     }
 
-    /// 铁证之四里差 9pt 的那个符号，放在这里一眼比对。
     private var iconRoles: some View {
         HStack(spacing: Spacing.md) {
             Image(systemName: "xmark.circle.fill").tIcon(IconRole.badge)
@@ -64,7 +62,7 @@ struct ComponentGallery: View {
 
     private var buttons: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            TButton("Add New Book", style: .primary) {}
+            TButton("Start Reading", style: .primary) {}
             TButton("Import Book", style: .secondary) {}
             HStack(spacing: Spacing.sm) {
                 TIconButton(systemName: "arrow.up") {}
@@ -87,30 +85,13 @@ struct ComponentGallery: View {
         }
     }
 
-    private var pageHeaders: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            TPageHeader("Library")
-            TPageHeader("I'm\nNow\nReading") {
-                Circle()
-                    .fill(Theme.sendEnabled)
-                    .frame(width: Spacing.xxl, height: Spacing.xxl)
-            }
-        }
-    }
-
     private var emptyStates: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            TEmptyState(
-                illustration: "EmptyStateReading",
-                title: "No books yet",
-                message: "Import a book and meet the mind inside."
-            ) {
-                TButton("Import Book", style: .secondary) {}
-            }
-            TEmptyState(
-                illustration: "EmptyStateContinue",
-                message: "Books you start reading will appear here."
-            )
+        TEmptyState(
+            illustration: "EmptyStateReading",
+            title: "No Books Yet",
+            message: "Import a book and meet the mind inside."
+        ) {
+            TButton("Import Book", style: .primary) {}
         }
     }
 }

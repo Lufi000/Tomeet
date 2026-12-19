@@ -1,40 +1,45 @@
 import SwiftUI
 import SwiftData
 
-/// 发现页：按主题/来源筛选，推荐理由只来自真实命中的字段。
+/// 发现页：按书架、主题和搜索筛选，推荐理由只来自真实命中的字段。
 /// 偏好存进 SwiftData（DiscoveryPreferenceRepository），下次打开仍在。
 struct DiscoverView: View {
     @Environment(\.modelContext) private var context
+    @Environment(BookOpening.self) private var bookOpening
     @Query private var books: [Book]
 
     @State private var preference = DiscoveryPreference.all
     @State private var recommendations: [Recommendation] = []
     @State private var catalog: InitialLibraryCatalog?
-    @State private var loadFailed = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
-                    Text("Discover")
-                        .tText(.pageTitle)
-                        .padding(.horizontal, Spacing.md)
-
-                    searchField
-                    sourceFilters
-                    themeFilters
-                    recommendationList
+            List {
+                Section {
+                    sourcePicker
+                    themePicker
                 }
-                .padding(.vertical, Spacing.sm)
+                .listRowSeparator(.hidden)
+
+                Section("For You") {
+                    if recommendations.isEmpty {
+                        emptyResults
+                    } else {
+                        ForEach(recommendations) { recommendation in
+                            if let book = books.first(where: { $0.id == recommendation.bookID }) {
+                                recommendationRow(book: book, reason: recommendation.reason)
+                            }
+                        }
+                    }
+                }
             }
-            .background(Theme.canvas)
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .alert("Discover unavailable", isPresented: $loadFailed) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Your preferences couldn't be loaded. Try again in a moment.")
-            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Discover")
+            .searchable(
+                text: $preference.query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search title or author"
+            )
             .task {
                 catalog = try? InitialLibraryLoader.load()
                 preference = (try? DiscoveryPreferenceRepository(context: context).load()) ?? .all
@@ -50,130 +55,125 @@ struct DiscoverView: View {
 
     // MARK: - Filters
 
-    private var searchField: some View {
-        TextField("Search title or author", text: $preference.query)
-            .tText(.body)
-            .tint(Theme.accent)
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.sm)
-            .tCard()
-            .padding(.horizontal, Spacing.md)
-            .accessibilityLabel("Search books")
+    private var sourceBinding: Binding<ShelfFilter> {
+        Binding(
+            get: {
+                switch (preference.includePublicDomain, preference.includeUploads) {
+                case (true, false): return .publicDomain
+                case (false, true): return .uploads
+                default: return .all
+                }
+            },
+            set: { filter in
+                switch filter {
+                case .all:
+                    preference.includePublicDomain = true
+                    preference.includeUploads = true
+                case .publicDomain:
+                    preference.includePublicDomain = true
+                    preference.includeUploads = false
+                case .uploads:
+                    preference.includePublicDomain = false
+                    preference.includeUploads = true
+                }
+            }
+        )
     }
 
-    private var sourceFilters: some View {
-        HStack(spacing: Spacing.xs) {
-            filterChip("All books", isOn: true) {
-                preference = .all
-            }
-            filterChip("Public domain", isOn: preference.includePublicDomain) {
-                preference.includePublicDomain.toggle()
-            }
-            filterChip("My uploads", isOn: preference.includeUploads) {
-                preference.includeUploads.toggle()
+    private var sourcePicker: some View {
+        Picker("Shelf", selection: sourceBinding) {
+            ForEach(ShelfFilter.allCases) { filter in
+                Text(filter.displayName).tag(filter)
             }
         }
-        .padding(.horizontal, Spacing.md)
+        .pickerStyle(.segmented)
+        .listRowInsets(EdgeInsets(top: Spacing.xs, leading: Spacing.sm, bottom: Spacing.xs, trailing: Spacing.sm))
     }
 
-    private func filterChip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .tText(.meta, color: isOn ? Theme.onSolid : Theme.ink)
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xs)
-                .background(
-                    Capsule().fill(isOn ? Theme.accent : Theme.card)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private var themeFilters: some View {
+    private var themePicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.xs) {
                 ForEach(catalog?.themes ?? []) { theme in
-                    let isOn = preference.themes.contains(theme.id)
-                    Button {
-                        if isOn {
-                            preference.themes.remove(theme.id)
-                        } else {
-                            preference.themes.insert(theme.id)
-                        }
-                    } label: {
-                        Text(theme.name)
-                            .tText(.meta, color: isOn ? Theme.onSolid : Theme.ink)
-                            .padding(.horizontal, Spacing.sm)
-                            .padding(.vertical, Spacing.xs)
-                            .background(
-                                Capsule().fill(isOn ? Theme.accent : Theme.card)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                    themeChip(theme)
                 }
             }
-            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.halfStep)
         }
+        .listRowInsets(EdgeInsets(top: Spacing.xs, leading: Spacing.sm, bottom: Spacing.xs, trailing: Spacing.sm))
+    }
+
+    @ViewBuilder
+    private func themeChip(_ theme: InitialTheme) -> some View {
+        let isOn = preference.themes.contains(theme.id)
+        if isOn {
+            chipButton(theme, isOn: true)
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accentFill)
+        } else {
+            chipButton(theme, isOn: false)
+                .buttonStyle(.bordered)
+                .tint(Theme.accent)
+        }
+    }
+
+    private func chipButton(_ theme: InitialTheme, isOn: Bool) -> some View {
+        Button {
+            if isOn {
+                preference.themes.remove(theme.id)
+            } else {
+                preference.themes.insert(theme.id)
+            }
+        } label: {
+            Text(theme.name)
+                .font(.app(.subheadline, weight: .medium))
+        }
+        .buttonBorderShape(.capsule)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - Results
 
-    private var recommendationList: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("For you")
-                .tText(.sectionTitle)
+    private func recommendationRow(book: Book, reason: String) -> some View {
+        Button {
+            bookOpening.open(book, from: nil)
+        } label: {
+            HStack(alignment: .top, spacing: Spacing.sm) {
+                BookCoverView(book: book)
+                    .frame(width: Spacing.xl)
 
-            if recommendations.isEmpty {
-                emptyState
-            } else {
-                ForEach(recommendations) { recommendation in
-                    if let book = books.first(where: { $0.id == recommendation.bookID }) {
-                        recommendationCard(book: book, reason: recommendation.reason)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(book.title)
+                        .tText(.cellTitle)
+                        .lineLimit(2)
+                    Text(book.author)
+                        .tText(.meta)
+                    if let summary = book.summary, !summary.isEmpty {
+                        Text(summary)
+                            .tText(.secondary)
+                            .lineLimit(2)
                     }
+                    Text(reason)
+                        .tText(.meta, color: Theme.accent)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, Spacing.md)
-    }
-
-    private func recommendationCard(book: Book, reason: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(book.title)
-                .tText(.cellTitle)
-            Text(book.author)
-                .tText(.meta)
-            if let summary = book.summary, !summary.isEmpty {
-                Text(summary)
-                    .tText(.secondary)
-                    .lineLimit(2)
-            }
-            Text(reason)
-                .tText(.meta, color: Theme.accent)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.md)
-        .tCard()
+        .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the book")
     }
 
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Nothing matches these filters.")
-                .tText(.body)
-            Text("Clear them to see the whole shelf again.")
-                .tText(.secondary)
-            Button("Clear filters") {
+    private var emptyResults: some View {
+        ContentUnavailableView {
+            Label("No Matches", systemImage: "magnifyingglass")
+        } description: {
+            Text("Nothing matches these filters. Clear them to see the whole shelf again.")
+        } actions: {
+            TButton("Clear Filters", style: .secondary) {
                 preference = .all
             }
-            .tText(.button, color: Theme.accent)
-            .buttonStyle(.plain)
-            .frame(minHeight: ReadingStats.minimumHitTarget)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.md)
-        .tCard()
     }
 
     // MARK: - Data
@@ -207,3 +207,4 @@ struct DiscoverView: View {
         )
     }
 }
+

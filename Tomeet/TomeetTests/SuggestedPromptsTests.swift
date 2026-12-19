@@ -20,6 +20,6 @@ struct SuggestedPromptsTests {
 
         let prompts = SuggestedPrompts.prompts(for: book)
 
-        #expect(prompts == ["这本书讲了什么？", "介绍一下作者", "这本书能给我什么启发？"])
+        #expect(prompts == ["What is this book about?", "Tell me about the author", "What can I take from this book?"])
     }
 }

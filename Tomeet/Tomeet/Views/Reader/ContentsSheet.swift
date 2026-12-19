@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// 阅读器目录面板：目录 / 书签 / 高亮 三个 tab，均可点击跳回原位。
-/// 布局对齐 Apple Books 的 Contents 面板（封面 + 书名 + 页码 + 自定义标题栏）。
+/// 阅读器目录面板：目录 / 书签 / 高亮 三个标签，均可点击跳回原位。
 struct ContentsSheet: View {
     let book: Book
     let viewModel: ReaderViewModel
@@ -33,38 +32,38 @@ struct ContentsSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                header
+                bookHeader
                 tabPicker
                 Divider()
                 content
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Contents")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     // MARK: - 头部
 
-    private var header: some View {
-        HStack(spacing: Spacing.md) {
+    private var bookHeader: some View {
+        HStack(spacing: Spacing.sm) {
             BookCoverView(book: book)
-                .frame(width: 60, height: 90)
-                // 阴影半径不是圆角半径，Radius 刻度（圆角语义）不适用。
-                // 门禁的「数字 radius」正则按 `radius:` 匹配，会连带命中 .shadow(radius:)。
-                .shadow(radius: 4)   // design-system-exempt: 阴影模糊半径，与 Radius 圆角刻度无关
-
+                .frame(width: Spacing.xxl)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(book.title)
-                    .tText(.button)
+                    .tText(.cellTitle)
                     .lineLimit(2)
                 Text("Page \(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
-                    .tText(.secondary)
+                    .tText(.meta)
                     .monospacedDigit()
             }
-
-            Spacer()
-
-            Button("Done") { dismiss() }
-                .tText(.button, color: Theme.accent)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
@@ -79,6 +78,7 @@ struct ContentsSheet: View {
         .pickerStyle(.segmented)
         .padding(.horizontal, Spacing.md)
         .padding(.bottom, Spacing.sm)
+        .accessibilityLabel("Contents sections")
     }
 
     @ViewBuilder
@@ -99,11 +99,17 @@ struct ContentsSheet: View {
                     viewModel.jump(toChapter: index)
                     dismiss()
                 } label: {
-                    HStack {
+                    HStack(spacing: Spacing.xs) {
                         Text(chapter.title)
                             .tText(.body)
                             .lineLimit(1)
-                        Spacer()
+                        if isCurrentChapter(index) {
+                            Image(systemName: "checkmark")
+                                .tIcon(IconRole.badge, weight: .semibold)
+                                .foregroundStyle(Theme.accent)
+                                .accessibilityHidden(true)
+                        }
+                        Spacer(minLength: Spacing.xs)
                         Text("\(chapterPageNumber(at: index))")
                             .tText(.secondary)
                             .monospacedDigit()
@@ -111,10 +117,11 @@ struct ContentsSheet: View {
                     .padding(.vertical, Spacing.xs)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
+                .accessibilityAddTraits(isCurrentChapter(index) ? .isSelected : [])
                 .listRowBackground(
                     RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .fill(isCurrentChapter(index) ? Theme.inkFaint : Color.clear)
+                        .fill(isCurrentChapter(index) ? Theme.fill : Color.clear)
                         .padding(.horizontal, -Spacing.sm)
                 )
             }
@@ -155,7 +162,7 @@ struct ContentsSheet: View {
                             body: bookmark.snippet
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             viewModel.removeBookmark(bookmark)
@@ -198,7 +205,7 @@ struct ContentsSheet: View {
                             )
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             viewModel.removeHighlight(highlight)
@@ -234,17 +241,11 @@ struct ContentsSheet: View {
     }
 
     private func emptyState(icon: String, title: String, message: String) -> some View {
-        VStack(spacing: Spacing.sm) {
-            Image(systemName: icon)
-                .tIcon(IconRole.emphasis)
-                .foregroundStyle(Theme.inkTertiary)
-            Text(title)
-                .tText(.sectionTitle)
-            Text(message)
-                .tText(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, Spacing.xl)
+        ContentUnavailableView(
+            title,
+            systemImage: icon,
+            description: Text(message)
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

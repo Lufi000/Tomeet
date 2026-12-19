@@ -25,9 +25,8 @@ final class ReaderViewModel {
     var isDarkAppearance: Bool = false
 
     /// 此刻实际生效的主题（自动夜间开启时会随系统外观变化）。
-    var resolvedTheme: ReaderTheme {
-        settings?.resolvedTheme(isDarkAppearance: isDarkAppearance) ?? .paper
-    }
+    /// 存成可观察属性：主题变化时阅读页面只重上色，不触发重新分页。
+    private(set) var resolvedTheme: ReaderTheme = .paper
 
     let book: Book
     /// 当前生效的分页参数。渲染端（ReaderPageVC）必须读它拿内衬，
@@ -42,7 +41,6 @@ final class ReaderViewModel {
     private var lastAppliedLineHeightMultiple: CGFloat?
     private var lastAppliedHorizontalMargin: CGFloat?
     private var lastAppliedVerticalMargin: CGFloat?
-    private var lastAppliedTheme: ReaderTheme?
     private let provider: @MainActor (String) -> URL?
     private let persistence: @MainActor (Book, ReaderLocation, Double) -> Void
 
@@ -96,7 +94,7 @@ final class ReaderViewModel {
             context.horizontalInset = CGFloat(settings.horizontalMargin)
             // 下限兜住浮层：边距调得再小，正文也不会排到顶栏章名/底部按钮底下。
             context.verticalInset = max(CGFloat(settings.verticalMargin), ChapterPager.minimumVerticalMargin)
-            context.theme = settings.resolvedTheme(isDarkAppearance: isDarkAppearance)
+            context.theme = resolvedTheme
         }
 
         guard context != self.paginationContext || isRetryAfterFailure else { return }
@@ -196,9 +194,9 @@ final class ReaderViewModel {
 
     func apply(settings newSettings: ReaderSettings) {
         settings = newSettings
-        // 比较的是**解析后**的主题：自动夜间下用户改的是 lightTheme/darkTheme，
-        // 直接比 `settings.theme` 会漏掉这次变化。
-        let resolved = newSettings.resolvedTheme(isDarkAppearance: isDarkAppearance)
+        // 主题只影响颜色、不影响排版：解析后的主题变了只需重上色（渲染端观察 resolvedTheme 完成），
+        // 不必重新解析/分页整本书。
+        resolvedTheme = newSettings.resolvedTheme(isDarkAppearance: isDarkAppearance)
         let needsRepagination = lastAppliedFontSize == nil
             || lastAppliedLineSpacing == nil
             || lastAppliedParagraphSpacing == nil
@@ -206,7 +204,6 @@ final class ReaderViewModel {
             || lastAppliedLineHeightMultiple == nil
             || lastAppliedHorizontalMargin == nil
             || lastAppliedVerticalMargin == nil
-            || lastAppliedTheme == nil
             || lastAppliedFontSize != newSettings.fontSize
             || lastAppliedLineSpacing != CGFloat(newSettings.lineSpacing)
             || lastAppliedParagraphSpacing != CGFloat(newSettings.paragraphSpacing)
@@ -214,7 +211,6 @@ final class ReaderViewModel {
             || lastAppliedLineHeightMultiple != CGFloat(newSettings.lineHeightMultiple)
             || lastAppliedHorizontalMargin != CGFloat(newSettings.horizontalMargin)
             || lastAppliedVerticalMargin != CGFloat(newSettings.verticalMargin)
-            || lastAppliedTheme != resolved
         lastAppliedFontSize = newSettings.fontSize
         lastAppliedLineSpacing = CGFloat(newSettings.lineSpacing)
         lastAppliedParagraphSpacing = CGFloat(newSettings.paragraphSpacing)
@@ -222,7 +218,6 @@ final class ReaderViewModel {
         lastAppliedLineHeightMultiple = CGFloat(newSettings.lineHeightMultiple)
         lastAppliedHorizontalMargin = CGFloat(newSettings.horizontalMargin)
         lastAppliedVerticalMargin = CGFloat(newSettings.verticalMargin)
-        lastAppliedTheme = resolved
         guard needsRepagination, pageSize != .zero else { return }
         // 重新分页会保留当前阅读位置。
         loadBook(pageSize: pageSize, safeAreaInsets: safeAreaInsets)

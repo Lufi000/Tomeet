@@ -1,63 +1,82 @@
 import SwiftUI
+import UIKit
 
-/// Tomeet 主题色板，取自设计稿 "Selection colors"。
+/// Tomeet 主题令牌。全部按用途命名，浅色 / 深色两套值随系统外观切换。
 ///
-/// 命名按用途而非色值，方便整 App 逐步套用；改色只改这里。
+/// 对比度（WCAG 2.x，2026-12 计算，`scripts/contrast.mjs`）：
+/// - `accent`：浅色 #2C6A4E 在 #FFFFFF 上 6.40:1、在 #F2F2F7 上 5.74:1；
+///   深色 #7CC8A0 在 #1C1C1E 上 8.61:1、在 #000000 上 10.63:1。
+/// - `accentFill` 上的白字：浅色 6.40:1，深色 5.53:1（≥ 4.5:1）。
+/// - `inkSecondary`：浅色 rgba(60,60,67,0.73) 在 #FFFFFF 上 4.88:1、
+///   在 #F2F2F7 上 4.59:1；深色 rgba(235,235,245,0.62) 在 #000000 上 6.76:1、
+///   在 #1C1C1E 上 6.26:1。
 enum Theme {
-    /// 页面背景。
-    ///
-    /// 原先是米色（`#F8EEE5`），2026-10-10 按设计稿改成白 —— 稿子里的 Screen
-    /// 节点用的是 `backgrounds/primary`（white）。米色是上一版视觉方向留下的，
-    /// 与设计稿的「洁净纸面」不是一回事。
-    static let canvas = Color(hex: 0xFFFFFF)
-    /// Manta 浅灰:仅首页 + 书籍详情面板,不动全局米色。
-    static let homeCanvas = Color(hex: 0xF0F0F3)
-    /// 卡片底色：上下文卡片、AI 气泡、输入框。
-    static let card = Color(hex: 0xFFF9F3)
-    /// 用户消息气泡（淡绿）。
-    static let userBubble = Color(hex: 0xDDE7CA)
+    // MARK: - 表面
 
-    /// 正文文字（深棕 70%，比纯黑柔和）。
-    static let ink = Color(hex: 0x413036, opacity: 0.7)
-    /// 次要文字。
-    static let inkSecondary = Color.black.opacity(0.5)
-    /// 辅助文字 / placeholder / 图标。
-    static let inkTertiary = Color.black.opacity(0.3)
-    /// 极淡的分隔与禁用态。
-    static let inkFaint = Color.black.opacity(0.2)
+    /// 主画布（白 / 黑）。
+    static let canvas = Color(.systemBackground)
+    /// 分组画布（#F2F2F7 / 黑）：卡片式页面与 Form / List 的底。
+    static let groupedCanvas = Color(.systemGroupedBackground)
+    /// 卡片、分组行（#FFFFFF / #1C1C1E）。
+    static let card = Color(.secondarySystemGroupedBackground)
+    /// 输入框、标签等填充面。
+    static let fill = Color(.tertiarySystemFill)
+    /// 分隔线。
+    static let separator = Color(.separator)
 
-    /// 发送按钮：可发送底色。
-    static let sendEnabled = Color(hex: 0xB5CB8B)
-    /// 发送按钮：箭头颜色。
-    static let sendArrow = Color(hex: 0xFEFBF7)
+    // MARK: - 文字
 
-    /// 全局强调色：Tab 选中态、徽标、进度文字。
-    /// 由 sendEnabled 加深得来，保证在 canvas/card 浅色底上对比度足够。
-    static let accent = Color(hex: 0x6F8145)
+    static let ink = Color(.label)
+    /// 次要文字。按 4.5:1 调过，不是系统的 60% 黑。
+    static let inkSecondary = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 235 / 255, green: 235 / 255, blue: 245 / 255, alpha: 0.62)
+            : UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.73)
+    })
+    /// 装饰性图形 / 禁用态专用，对比度低于 4.5:1，不用于可读文字。
+    static let inkTertiary = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 235 / 255, green: 235 / 255, blue: 245 / 255, alpha: 0.40)
+            : UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.50)
+    })
 
-    /// 实心填充（主按钮底、用户消息气泡）。比 `ink` 更重，用于需要强对比的实心形状。
-    static let solidInk = Color(hex: 0x000000)
-    /// 压在 `solidInk` 上的文字与图标。
-    static let onSolid = Color(hex: 0xFFFFFF)
+    // MARK: - 强调色
 
-    // MARK: 备用色（分隔线、封面点缀、空状态等）
+    /// 文字、图标、选中态的强调色（浅 / 深各一支，均 ≥ 4.5:1）。
+    static let accent = Color(uiColor: adaptive(light: 0x2C6A4E, dark: 0x7CC8A0))
+    /// 实心按钮的底色。深色下比 `accent` 深，保证白字仍有 5.53:1。
+    static let accentFill = Color(uiColor: adaptive(light: 0x2C6A4E, dark: 0x2F7556))
+    /// 压在 `accentFill` 上的文字与图标。
+    static let onAccent = Color(hex: 0xFFFFFF)
+    /// 强调色的浅底（提示条、图标底）。
+    static var accentSoft: Color { accent.opacity(0.14) }
 
-    static let sand = Color(hex: 0xDAC9B9)
-    static let sandDeep = Color(hex: 0xDDC7B2)
-    static let shell = Color(hex: 0xECDFD3)
-    static let cream = Color(hex: 0xFEEFE1)
+    // MARK: - 内容之上（封面、压暗层）
 
-    // MARK: 阅读器浮层
+    /// 封面图片与阅读主题不受深浅外观影响，压在其上的元素用固定的黑 / 白。
+    static let scrim = Color(hex: 0x000000, opacity: 0.6)
+    static let onScrim = Color(hex: 0xFFFFFF)
+    static let shadow = Color(hex: 0x000000)
+}
 
-    /// 阅读设置面板底色。始终是深色 —— 面板压在任意阅读主题之上，
-    /// 深色是唯一在 7 套主题下都稳定的选择（Apple Books 同款处理）。
-    static let panelSurface = Color(hex: 0x262626)
-    /// 浮层上的分隔线与描边。
-    static let panelHairline = Color(hex: 0xFFFFFF, opacity: 0.15)
-    /// 浮层上的主文字与图标。
-    static let panelInk = Color(hex: 0xFFFFFF)
-    /// 浮层上的次要文字。
-    static let panelInkSecondary = Color(hex: 0xFFFFFF, opacity: 0.6)
+extension Theme {
+    /// 固定黑 / 白的动态色工厂：只在 `Theme` 里调用。
+    private static func adaptive(light: UInt32, dark: UInt32) -> UIColor {
+        UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        }
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32, opacity: CGFloat = 1) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: opacity
+        )
+    }
 }
 
 extension Color {
@@ -75,15 +94,9 @@ extension Color {
 extension View {
     /// 书架封面的投影。
     ///
-    /// **包在这里而不是让调用点写 `.shadow(...)`，是因为门禁的正则 `\bradius:`
-    /// 会命中 `.shadow(radius:)`** —— 它会把**阴影半径**误判成**圆角刻度**，
-    /// 还会给出「最近的圆角刻度是 8 或 16」这种毫无意义的建议。
-    /// 挡在 `Theme/` 里（门禁只扫 `Views/`）既绕开误报，也符合
-    /// 「让调用点根本没机会写数字」的既定思路。
-    ///
-    /// 透明度 0.18 是起点：设计稿的 0.46 是照着纯色块假封面调的，
-    /// 压真封面图会脏。以画面对比为准。
+    /// 包在 Theme 里而不是让调用点写 `.shadow(...)`：门禁正则 `\bradius:`
+    /// 会把 `.shadow(radius:)` 误判成圆角刻度。
     func shelfShadow() -> some View {
-        shadow(color: Theme.solidInk.opacity(0.18), radius: 14, x: 6, y: 10)
+        shadow(color: Theme.shadow.opacity(0.18), radius: 14, x: 6, y: 10)
     }
 }

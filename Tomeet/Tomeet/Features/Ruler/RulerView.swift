@@ -154,15 +154,15 @@ struct RulerView: View {
         } label: {
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .fill(Theme.sand)
+                    .fill(Theme.fill)
 
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .stroke(Theme.ink, lineWidth: 1)
+                    .stroke(Theme.separator, lineWidth: 1)
 
                 if !dynamicTypeSize.isAccessibilitySize {
                     // 竖排书名：先按可用高度截断，再旋转，避免长书名溢出到邻书。
                     Text(book.title)
-                        .tText(.meta, color: Theme.solidInk)
+                        .tText(.meta, color: Theme.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(width: spineHeight - Spacing.lg, alignment: .center)
@@ -174,7 +174,7 @@ struct RulerView: View {
             .frame(width: width, height: spineHeight)
             .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(book.accessibilityLabel)
         .accessibilityHint("Double-tap for details")

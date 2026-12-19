@@ -1,148 +1,128 @@
 import SwiftData
 import SwiftUI
 
-/// 主题与设置面板。布局对齐 Apple Books：
-/// 字号胶囊 → 行距预设 + 自动夜间 → 主题网格 → Customize。
+/// 主题与设置面板：原生 Form 分组 —— 文字大小、行距、主题网格、自动夜间、边距与缩进。
 /// 不含亮度：亮度归系统管（控制中心 / 自动亮度），见 `ScreenBrightnessGuardTests`。
 struct ThemesSettingsSheet: View {
     let settings: ReaderSettings
+    /// 主题（或自动夜间）变了立刻通知阅读器重上色，面板后面能实时预览。
+    var onThemeChange: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @State private var showAdvanced = false
 
-    private let fontStep: Double = 1
-    private let minFontOffset: Double = -4
-    private let maxFontOffset: Double = 6
+    /// 控件尺寸常量（测试共用）。
+    enum ControlMetrics {
+        /// 字号 +/− 按钮的命中区：HIG 44pt 下限。
+        static let tapTarget = ReadingStats.minimumHitTarget
+    }
 
     private var isDarkAppearance: Bool { colorScheme == .dark }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                titleBar
-                ScrollView {
-                    VStack(spacing: Spacing.lg) {
-                        controlPill
-                        themeGrid
-                        customizeButton
-                        if showAdvanced {
-                            advancedSection
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
+            Form {
+                Section("Text") {
+                    fontSizeRow
+                    lineSpacingRow
+                }
+
+                Section("Theme") {
+                    themeGrid
+                }
+
+                Section {
+                    Toggle("Follow System Appearance", isOn: autoNightBinding)
+                } footer: {
+                    Text("Uses your light and dark theme choices as the system appearance changes.")
+                        .tText(.hint)
+                }
+
+                Section {
+                    DisclosureGroup("Margins & Indent", isExpanded: $showAdvanced) {
+                        advancedSection
                     }
-                    .padding(Spacing.md)
                 }
             }
-            .background(Theme.panelSurface.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Themes & Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .onDisappear {
             try? modelContext.save()
         }
     }
 
-    // MARK: - 标题栏
+    // MARK: - 文字大小 + 行距
 
-    /// 系统内联标题字体无法定制，标题与 Done 自己画。
-    private var titleBar: some View {
-        HStack {
-            Text("Themes & Settings")
-                .tText(.button, color: Theme.panelInk)
-            Spacer()
-            Button("Done") { dismiss() }
-                .tText(.button, color: Theme.panelInk)
-        }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-    }
-
-    // MARK: - 字号 + 行距 + 自动夜间
-
-    /// 控件行的尺寸常量。**view 与测试共用同一份** ——
-    /// 否则「最窄机型不裁切」那条断言会随着 view 里的改动悄悄失效，
-    /// 而这类回归恰恰是靠肉眼看不出来的（402pt 上有 16pt 富余，375pt 上就裁了）。
-    enum ControlMetrics {
-        /// 可点尺寸。**不要再往下调** —— 这是三个阅读时的高频操作，
-        /// 而且下面那条宽度预算正是靠它撑住的。
-        static let tapTarget = Spacing.xl
-        /// 同组内按钮↔分隔线的间隙。
-        ///
-        /// `xs`(8) 而非 `sm`/`md`：三个 48pt 的可点尺寸本身已经把这一行撑得很宽，
-        /// 再留 24 的间隙，一行两个胶囊就要 370pt —— 375pt 的机型放不下。
-        /// 间隙是这里最便宜的余量：按钮够大，靠近一点不影响点到。
-        static let innerGap = Spacing.xs
-        /// 胶囊自身的左右内衬。
-        static let pillPadding = Spacing.sm
-        /// 两个胶囊之间的间隙。
-        static let rowGap = Spacing.sm
-        /// 分隔线宽度。
-        static let dividerWidth: CGFloat = 1
-
-        static var pillWidth: CGFloat {
-            2 * pillPadding + 2 * tapTarget + 2 * innerGap + dividerWidth
-        }
-
-        static var rowWidth: CGFloat { 2 * pillWidth + rowGap }
-    }
-
-    private var controlPill: some View {
-        HStack(spacing: ControlMetrics.rowGap) {
-            HStack(spacing: ControlMetrics.innerGap) {
-                fontSizeButton(isIncrease: false)
-                Rectangle()
-                    .fill(Theme.panelHairline)
-                    .frame(width: ControlMetrics.dividerWidth, height: Spacing.lg)
-                fontSizeButton(isIncrease: true)
+    private var fontSizeRow: some View {
+        HStack(spacing: Spacing.sm) {
+            Text("Text Size")
+                .tText(.body)
+            Spacer(minLength: Spacing.sm)
+            HStack(spacing: Spacing.xs) {
+                fontButton(
+                    systemName: "minus",
+                    label: "Decrease text size",
+                    enabled: settings.canDecreaseFontSize,
+                    delta: -ReaderSettings.fontSizeStep
+                )
+                Text("\(Int(settings.fontSize)) pt")
+                    .tText(.meta)
+                    .monospacedDigit()
+                    .frame(minWidth: Spacing.xl)
+                    .multilineTextAlignment(.center)
+                    .accessibilityLabel("Text size \(Int(settings.fontSize)) points")
+                fontButton(
+                    systemName: "plus",
+                    label: "Increase text size",
+                    enabled: settings.canIncreaseFontSize,
+                    delta: ReaderSettings.fontSizeStep
+                )
             }
-            .padding(.horizontal, ControlMetrics.pillPadding)
-            .padding(.vertical, Spacing.xs)
-            .background(Capsule().fill(.ultraThinMaterial))
-
-            HStack(spacing: ControlMetrics.innerGap) {
-                spacingMenu
-                Rectangle()
-                    .fill(Theme.panelHairline)
-                    .frame(width: ControlMetrics.dividerWidth, height: Spacing.lg)
-                autoNightToggle
-            }
-            .padding(.horizontal, ControlMetrics.pillPadding)
-            .padding(.vertical, Spacing.xs)
-            .background(Capsule().fill(.ultraThinMaterial))
         }
     }
 
-    private func fontSizeButton(isIncrease: Bool) -> some View {
+    private func fontButton(
+        systemName: String,
+        label: String,
+        enabled: Bool,
+        delta: Double
+    ) -> some View {
         Button {
-            let delta = isIncrease ? fontStep : -fontStep
-            let newValue = settings.fontSizeOffset + delta
-            guard newValue >= minFontOffset && newValue <= maxFontOffset else { return }
-            settings.fontSizeOffset = newValue
+            settings.adjustFontSize(by: delta)
             save()
         } label: {
-            Text("A")
-                .tText(isIncrease ? .sectionTitle : .secondary, color: Theme.panelInk)
+            Image(systemName: systemName)
+                .tIcon(.subheadline, weight: .semibold)
+                .foregroundStyle(enabled ? Theme.ink : Theme.inkTertiary)
                 .frame(width: ControlMetrics.tapTarget, height: ControlMetrics.tapTarget)
+                .background(Circle().fill(Theme.fill))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isIncrease ? "Increase text size" : "Decrease text size")
+        .buttonStyle(.pressable)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 
-    /// 行距/段距三档预设。裸滑块对读者没有意义，档位才能一眼做决定。
-    private var spacingMenu: some View {
-        Menu {
-            Picker("Spacing", selection: spacingBinding) {
+    private var lineSpacingRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Line Spacing")
+                .tText(.body)
+            Picker("Line Spacing", selection: spacingBinding) {
                 ForEach(SpacingPreset.allCases) { preset in
                     Text(preset.displayName).tag(preset)
                 }
             }
-        } label: {
-            Image(systemName: "text.line.spacing")
-                .tIcon(IconRole.control, weight: .semibold)
-                .foregroundStyle(Theme.panelInk)
-                .frame(width: ControlMetrics.tapTarget, height: ControlMetrics.tapTarget)
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
-        .accessibilityLabel("Line spacing")
     }
 
     private var spacingBinding: Binding<SpacingPreset> {
@@ -152,20 +132,15 @@ struct ThemesSettingsSheet: View {
         )
     }
 
-    /// 自动夜间：跟随系统外观在浅色/深色主题间切换。
-    private var autoNightToggle: some View {
-        Button {
-            settings.autoNightTheme.toggle()
-            save()
-        } label: {
-            Image(systemName: "circle.righthalf.filled")
-                .tIcon(IconRole.control, weight: .semibold)
-                .foregroundStyle(settings.autoNightTheme ? Theme.accent : Theme.panelInkSecondary)
-                .frame(width: ControlMetrics.tapTarget, height: ControlMetrics.tapTarget)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Auto night theme")
-        .accessibilityValue(settings.autoNightTheme ? "On" : "Off")
+    private var autoNightBinding: Binding<Bool> {
+        Binding(
+            get: { settings.autoNightTheme },
+            set: {
+                settings.autoNightTheme = $0
+                save()
+                onThemeChange()
+            }
+        )
     }
 
     // MARK: - 主题网格
@@ -179,6 +154,7 @@ struct ThemesSettingsSheet: View {
                 themeCard(theme)
             }
         }
+        .padding(.vertical, Spacing.halfStep)
     }
 
     private func themeCard(_ theme: ReaderTheme) -> some View {
@@ -186,14 +162,15 @@ struct ThemesSettingsSheet: View {
         return Button {
             settings.setTheme(theme, isDarkAppearance: isDarkAppearance)
             save()
+            onThemeChange()
         } label: {
             VStack(spacing: Spacing.xs) {
-                Text("大小")
+                Text("Aa")
                     .tText(.sectionTitle, color: theme.textColor)
                 Text(theme.displayName)
                     .tText(.hint, color: theme.textColor.opacity(0.8))
             }
-            .frame(maxWidth: .infinity, minHeight: 88)
+            .frame(maxWidth: .infinity, minHeight: Spacing.hero + Spacing.xs)
             .background(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .fill(theme.backgroundColor)
@@ -201,44 +178,26 @@ struct ThemesSettingsSheet: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .stroke(
-                        isSelected ? Theme.panelInk : themeBorderColor(theme),
+                        isSelected ? Theme.accent : Theme.separator,
                         lineWidth: isSelected ? 3 : 0.5
                     )
             )
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// 未选中时的描边：Paper 是浅色，压在白面板上要用深色描边才看得见。
-    private func themeBorderColor(_ theme: ReaderTheme) -> Color {
-        theme.previewUsesDarkAccents ? Theme.solidInk.opacity(0.15) : Theme.panelHairline
-    }
-
-    // MARK: - Customize
-
-    private var customizeButton: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                showAdvanced.toggle()
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .tIcon(IconRole.badge)
+                        .foregroundStyle(Theme.onAccent, Theme.accentFill)
+                        .padding(Spacing.xs)
+                }
             }
-        } label: {
-            HStack(spacing: Spacing.xs) {
-                Image(systemName: showAdvanced ? "chevron.up" : "gearshape")
-                    .tIcon(IconRole.control)
-                Text(showAdvanced ? "Hide Details" : "Customize")
-                    .tText(.button, color: Theme.panelInk)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.sm)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
+        .accessibilityLabel(theme.displayName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// 只留"每本书都可能想调"的边距与缩进；行距段距已由上面的预设覆盖。
+    // MARK: - 边距与缩进
+
     private var advancedSection: some View {
         VStack(spacing: Spacing.md) {
             stepperRow(
@@ -272,11 +231,7 @@ struct ThemesSettingsSheet: View {
                 step: 2
             )
         }
-        .padding(Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .fill(.ultraThinMaterial)
-        )
+        .padding(.vertical, Spacing.xs)
     }
 
     private func sliderRow(
@@ -290,16 +245,16 @@ struct ThemesSettingsSheet: View {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
                     .tIcon(IconRole.badge)
-                    .foregroundStyle(Theme.panelInkSecondary)
+                    .foregroundStyle(Theme.inkSecondary)
                 Text(title)
-                    .tText(.secondary, color: Theme.panelInk)
+                    .tText(.secondary)
                 Spacer()
                 Text(String(format: "%.0f", value.wrappedValue))
-                    .tText(.meta, color: Theme.panelInkSecondary)
+                    .tText(.meta)
                     .monospacedDigit()
             }
             Slider(value: value, in: range, step: step)
-                .tint(Theme.panelInk)
+                .tint(Theme.accent)
         }
     }
 
@@ -313,9 +268,9 @@ struct ThemesSettingsSheet: View {
         HStack(spacing: Spacing.xs) {
             Image(systemName: icon)
                 .tIcon(IconRole.badge)
-                .foregroundStyle(Theme.panelInkSecondary)
+                .foregroundStyle(Theme.inkSecondary)
             Text(title)
-                .tText(.secondary, color: Theme.panelInk)
+                .tText(.secondary)
             Spacer()
             Stepper(
                 value: Binding(
@@ -329,7 +284,7 @@ struct ThemesSettingsSheet: View {
                 step: step
             ) {
                 Text(String(format: "%.1f em", value.wrappedValue))
-                    .tText(.meta, color: Theme.panelInkSecondary)
+                    .tText(.meta)
                     .monospacedDigit()
             }
         }

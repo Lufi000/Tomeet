@@ -2,12 +2,10 @@ import SwiftUI
 
 /// 空状态：插画 + 可选标题 + 文案 + 可选行动按钮。
 ///
-/// 吸收 `LibraryView`（有标题、有按钮）与 `HomeView`（无标题、无按钮）两处。
-/// 插画用固定高度而非宽度 —— 两处原实现一个用 `.frame(width: 240)`
-/// 一个用 `.frame(height: 160)`，统一到高度更能适配不同长宽比的图。
+/// 用系统 `ContentUnavailableView` 承载：布局、层级、VoiceOver 与 Dynamic Type
+/// 都按 HIG 处理；插画保留为产品自己的图像资产。
 struct TEmptyState<Action: View>: View {
-    /// 插画高度。取刻度 `hero` 的 3 倍而非写死 160 —— 这样调 `Spacing.xxl`
-    /// 时插画会跟着整体缩放，不会脱节。
+    /// 插画高度取刻度 `xxl` 的 3 倍，随刻度整体缩放。
     private static var illustrationHeight: CGFloat { Spacing.xxl * 3 }
 
     private let illustration: String
@@ -28,25 +26,25 @@ struct TEmptyState<Action: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: Spacing.md) {
-            Image(illustration)
-                .renderingMode(.original)
-                .resizable()
-                .scaledToFit()
-                .frame(height: Self.illustrationHeight)
-
-            if let title {
-                Text(title).tText(.sectionTitle)
+        ContentUnavailableView {
+            VStack(spacing: Spacing.sm) {
+                Image(illustration)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: Self.illustrationHeight)
+                    .accessibilityHidden(true)
+                if let title {
+                    Text(title)
+                        .font(.app(.title2, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                }
             }
-
+        } description: {
             Text(message)
-                .tText(.secondary)
-                .multilineTextAlignment(.center)
-
+        } actions: {
             action
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Spacing.xl)
     }
 }
 
