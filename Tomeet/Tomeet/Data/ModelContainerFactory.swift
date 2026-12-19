@@ -19,6 +19,13 @@ enum ModelContainerFactory {
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
+    /// 仅迁移测试用：按 V2 结构在指定文件上建库（含 V2 的 Reflection 快照）。
+    static func makeV2(at url: URL) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: TomeetSchemaV2.self)
+        let configuration = ModelConfiguration(schema: schema, url: url)
+        return try ModelContainer(for: schema, configurations: [configuration])
+    }
+
     private static func make(url: URL?, isStoredInMemoryOnly: Bool) throws -> ModelContainer {
         let schema = Schema(versionedSchema: TomeetSchemaV3.self)
         let configuration: ModelConfiguration

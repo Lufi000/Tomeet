@@ -78,13 +78,72 @@ struct MigrationTests {
             bookID: oldBook.id,
             bookTitle: oldBook.title,
             rating: nil,
-            note: "老数据"
+            note: "老数据",
+            source: .wechat,
+            pathBookKey: "finance-01-kid"
         )
         context.insert(reflection)
         try context.save()
 
+        let reflectionID = reflection.id
+        let freshContext = ModelContext(v2Container)
+        let reloaded = try #require(
+            try freshContext.fetch(FetchDescriptor<Reflection>()).first { $0.id == reflectionID }
+        )
+        #expect(reloaded.source == .wechat)
+        #expect(reloaded.pathBookKey == "finance-01-kid")
+        #expect(try context.fetch(FetchDescriptor<PathEnrollment>()).isEmpty)
+    }
+
+    /// 134504 的回归测试：V2 已落盘的 store 里带 Reflection 行，V3 必须能识别并迁移。
+    @Test func v2ReflectionRowsSurviveUpgradeToV3() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tomeet-v2-migration-\(UUID().uuidString).store")
+
+        let bookID = UUID()
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let reflectionID = UUID()
+
+        // 1. 按 V2 结构建库，写入 V2 时期的 Reflection。
+        var v2Container: ModelContainer? = try ModelContainerFactory.makeV2(at: url)
+        do {
+            let context = ModelContext(try #require(v2Container))
+            context.insert(Book(
+                id: bookID,
+                title: "V2 Book",
+                author: "Old Author",
+                format: .epub,
+                readingProgress: 0.1,
+                sourceFileName: "v2-book",
+                currentLocation: "1:0",
+                themes: [],
+                catalogID: "v2-book"
+            ))
+            context.insert(TomeetSchemaV2.Reflection(
+                date: day,
+                bookID: bookID,
+                bookTitle: "V2 Book",
+                rating: 5,
+                note: "V2 时期写的",
+                id: reflectionID
+            ))
+            try context.save()
+        }
+        v2Container = nil
+
+        // 2. 用 V3 + 迁移计划打开同一个文件。
+        let container = try ModelContainerFactory.make(at: url)
+        let context = ModelContext(container)
+
+        let reflections = try context.fetch(FetchDescriptor<Reflection>())
+        #expect(reflections.count == 1)
+        let reflection = try #require(reflections.first)
+        #expect(reflection.id == reflectionID)
+        #expect(reflection.note == "V2 时期写的")
+        #expect(reflection.bookTitle == "V2 Book")
         #expect(reflection.source == .reflection)
         #expect(reflection.pathBookKey == nil)
+        #expect(try context.fetch(FetchDescriptor<Book>()).count == 1)
         #expect(try context.fetch(FetchDescriptor<PathEnrollment>()).isEmpty)
     }
 
@@ -92,5 +151,7 @@ struct MigrationTests {
         #expect(TomeetSchemaV3.models.count == TomeetSchemaV2.models.count + 1)
         #expect(TomeetMigrationPlan.schemas.count == 3)
         #expect(TomeetMigrationPlan.stages.count == 2)
+        #expect(TomeetSchemaV3.models.contains { $0 == Reflection.self })
+        #expect(TomeetSchemaV3.models.contains { $0 == PathEnrollment.self })
     }
 }
