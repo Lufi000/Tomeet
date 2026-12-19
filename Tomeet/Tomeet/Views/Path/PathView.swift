@@ -3,11 +3,19 @@ import SwiftData
 
 /// 路径页：按方向列出策划好的阅读序列，卡片直接进入路径详情。
 struct PathView: View {
-    @Environment(\.modelContext) private var context
+    @Query private var enrollmentRows: [PathEnrollment]
 
     @State private var directions: [DirectionDefinition] = []
-    @State private var enrollments: [String: PathEnrollment] = [:]
     @State private var loadFailed = false
+
+    /// 按 `pathID` 建索引；循环写入，重复键不会像 `uniqueKeysWithValues:` 那样崩。
+    private var enrollments: [String: PathEnrollment] {
+        var lookup: [String: PathEnrollment] = [:]
+        for enrollment in enrollmentRows {
+            lookup[enrollment.pathID] = enrollment
+        }
+        return lookup
+    }
 
     var body: some View {
         NavigationStack {
@@ -91,7 +99,8 @@ struct PathView: View {
         guard let enrollment = enrollments[path.id] else {
             return "Not joined"
         }
-        guard enrollment.completedBookKeys.count < path.books.count else {
+        if !path.books.isEmpty,
+           path.books.allSatisfy({ enrollment.completedBookKeys.contains($0.key) }) {
             return "Completed"
         }
         let schedule = PathSchedule(bookCount: path.books.count, joinedAt: enrollment.joinedAt)
@@ -105,14 +114,6 @@ struct PathView: View {
             directions = try PathCatalogLoader.load().directions
         } catch {
             loadFailed = true
-            return
         }
-
-        let repository = PathRepository(context: context)
-        var loaded: [String: PathEnrollment] = [:]
-        for path in directions.flatMap(\.paths) {
-            loaded[path.id] = try? repository.enrollment(pathID: path.id)
-        }
-        enrollments = loaded
     }
 }

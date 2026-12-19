@@ -10,6 +10,13 @@ struct PathDetailView: View {
     @State private var currentEnrollment: PathEnrollment?
     @State private var joinFailed = false
 
+    /// 首帧就带上已有 enrollment，避免已加入的路径先闪一下「Join this path」。
+    init(path: PathDefinition, enrollment: PathEnrollment?) {
+        self.path = path
+        self.enrollment = enrollment
+        _currentEnrollment = State(initialValue: enrollment)
+    }
+
     private var schedule: PathSchedule {
         PathSchedule(bookCount: path.books.count, joinedAt: currentEnrollment?.joinedAt ?? .now)
     }
@@ -41,7 +48,11 @@ struct PathDetailView: View {
         } message: {
             Text("Try again in a moment.")
         }
-        .task { currentEnrollment = enrollment }
+        .task {
+            if currentEnrollment == nil, let enrollment {
+                currentEnrollment = enrollment
+            }
+        }
     }
 
     // MARK: - 进度
@@ -60,19 +71,16 @@ struct PathDetailView: View {
     }
 
     private var joinButton: some View {
-        Button("Join this path") {
-            do {
-                currentEnrollment = try PathRepository(context: context).enroll(path: path)
-            } catch {
-                joinFailed = true
-            }
+        TButton("Join this path", style: .primary) { join() }
+            .padding(.horizontal, Spacing.md)
+    }
+
+    private func join() {
+        do {
+            currentEnrollment = try PathRepository(context: context).enroll(path: path)
+        } catch {
+            joinFailed = true
         }
-        .tText(.button, color: Theme.cream)
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .background(Capsule().fill(Theme.solidInk))
-        .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.md)
     }
 
     // MARK: - 书目
