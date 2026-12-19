@@ -1,0 +1,106 @@
+{
+  "catalogVersion": "2026-12-19.1",
+  "directions": [
+    {
+      "id": "finance",
+      "title": "Finance",
+      "subtitle": "从会存钱到拿得住",
+      "paths": [
+        {
+          "id": "finance-basics",
+          "directionID": "finance",
+          "title": "财经入门：四周建立自己的投资原则",
+          "promise": "四周读完四本书，把「存钱、理解风险、留安全边际、拿住组合」变成一套自己的规则。",
+          "weeks": 4,
+          "version": 1,
+          "books": [
+            {
+              "key": "finance-01-kid",
+              "catalogID": null,
+              "title": "小狗钱钱",
+              "author": "博多·舍费尔",
+              "role": "foundation",
+              "whyNow": "先不碰股票，先分清「需要」和「想要」。这本用故事把储蓄、目标和「金鹅」讲清楚，是后面三本的地基。",
+              "preQuestions": [
+                "你现在的钱分成几份？",
+                "哪一笔支出让你真正更自由？",
+                "如果只能保留一个账户，你留哪个？"
+              ],
+              "keyChapters": ["全书"],
+              "postCheck": [
+                "你的日常、梦想、金鹅三笔钱各占多少？",
+                "哪一条消费你决定停掉？",
+                "下周你要自动存下多少？"
+              ],
+              "bridgeFromPrev": null,
+              "bridgeToNext": "有了储蓄，下一本把「钱怎么增值」放回真实世界。"
+            },
+            {
+              "key": "finance-02-psychology",
+              "catalogID": null,
+              "title": "金钱心理学",
+              "author": "摩根·豪泽尔",
+              "role": "expand",
+              "whyNow": "投资结果不只由公式决定，也由行为和运气决定。先看见自己的偏差，再谈收益。",
+              "preQuestions": [
+                "你见过谁在市场里做出「不理性」的选择？",
+                "你能承受多大的回撤？",
+                "你的投资期限真的是十年吗？"
+              ],
+              "keyChapters": ["全书"],
+              "postCheck": [
+                "哪一条行为偏差最像你？",
+                "你的风险承受力被哪件事高估了？",
+                "你愿意为「睡得着」放弃多少收益？"
+              ],
+              "bridgeFromPrev": "储蓄是起点，但市场会用情绪考验它。",
+              "bridgeToNext": "理解了行为，下一本用一套清单约束自己。"
+            },
+            {
+              "key": "finance-03-intelligent-investor",
+              "catalogID": null,
+              "title": "聪明的投资者",
+              "author": "本杰明·格雷厄姆",
+              "role": "counterExample",
+              "whyNow": "用「市场先生」和「安全边际」给前面的乐观叙事踩刹车。这本负责让你在下跌时不至于失控。",
+              "preQuestions": [
+                "价格下跌时，你看到的是风险还是折扣？",
+                "你买入前写下了什么理由？",
+                "你能接受五年不涨吗？"
+              ],
+              "keyChapters": ["第 8 章", "第 20 章"],
+              "postCheck": [
+                "你的「安全边际」具体是多少？",
+                "你会在什么条件下卖出？",
+                "你如何区分投资与投机？"
+              ],
+              "bridgeFromPrev": "行为偏差需要规则来兜底。",
+              "bridgeToNext": "最后一本把规则落到可执行的组合与长期计划。"
+            },
+            {
+              "key": "finance-04-random-walk",
+              "catalogID": null,
+              "title": "漫步华尔街",
+              "author": "伯顿·马尔基尔",
+              "role": "closing",
+              "whyNow": "把前面的原则收束成普通人可执行的长期方案：低成本、分散、少动。",
+              "preQuestions": [
+                "你付了多少费用给「专业管理」？",
+                "你相信能长期战胜市场吗？",
+                "你的组合里有几成是重复风险？"
+              ],
+              "keyChapters": ["全书"],
+              "postCheck": [
+                "你的长期组合准备怎么配？",
+                "你打算多久复盘一次？",
+                "哪一条原则你愿意写下来贴在桌上？"
+              ],
+              "bridgeFromPrev": "有了安全边际，最后一本回答「具体买什么、怎么拿住」。",
+              "bridgeToNext": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
