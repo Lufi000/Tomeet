@@ -40,6 +40,7 @@ struct PathDetailView: View {
                     NotesView(path: path)
                 }
                 .tText(.button)
+                .padding(.horizontal, Spacing.md)
 
                 bookList
             }
