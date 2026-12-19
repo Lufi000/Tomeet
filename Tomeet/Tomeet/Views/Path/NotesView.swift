@@ -11,6 +11,7 @@ struct NotesView: View {
     @Query private var reflections: [Reflection]
     @State private var groups: [NoteBookGroup] = []
     @State private var loadFailed = false
+    @State private var showsLoadAlert = false
     @State private var showsImport = false
 
     var body: some View {
@@ -44,7 +45,7 @@ struct NotesView: View {
         .background(Theme.canvas)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Couldn't load notes", isPresented: $loadFailed) {
+        .alert("Couldn't load notes", isPresented: $showsLoadAlert) {
             Button("OK", role: .cancel) {}
         }
         .task { load() }
@@ -116,6 +117,7 @@ struct NotesView: View {
         } catch {
             groups = []
             loadFailed = true
+            showsLoadAlert = true
         }
     }
 }

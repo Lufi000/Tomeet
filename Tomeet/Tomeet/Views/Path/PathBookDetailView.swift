@@ -12,6 +12,7 @@ struct PathBookDetailView: View {
     @Query private var books: [Book]
 
     @State private var showsImport = false
+    @State private var bookCountBeforeImport: Int?
     @State private var importDidNotMatch = false
     @State private var saveFailed = false
     @State private var currentEnrollment: PathEnrollment?
@@ -82,7 +83,9 @@ struct PathBookDetailView: View {
         }
         .bookImportPresentation(isPresented: $showsImport)
         .onChange(of: books.count) {
-            importDidNotMatch = matchedBook == nil
+            guard let before = bookCountBeforeImport else { return }
+            bookCountBeforeImport = nil
+            importDidNotMatch = books.count > before && matchedBook == nil
         }
         .task {
             if currentEnrollment == nil, let enrollment {
@@ -132,6 +135,7 @@ struct PathBookDetailView: View {
                 }
             } else {
                 TButton("Import EPUB", style: .secondary) {
+                    bookCountBeforeImport = books.count
                     showsImport = true
                 }
                 if importDidNotMatch {

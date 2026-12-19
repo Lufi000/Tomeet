@@ -116,6 +116,10 @@ enum NoteAggregator {
             if matchedBookIDs.contains(entry.bookID) {
                 return true
             }
+            // 带别的路径 key 的笔记只能靠「同一本书」进来，不能只靠标题 —— 否则同名不同作者的书会串路径
+            if entry.pathBookKey != nil {
+                return false
+            }
             return normalizedTitles.contains(BookImporter.normalize(entry.bookTitle))
         }
     }

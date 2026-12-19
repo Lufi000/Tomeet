@@ -141,7 +141,7 @@ struct NoteAggregatorTests {
         let entry = NoteEntry(
             id: "foreign-key-matched-book",
             bookID: matchedBook.id,
-            bookTitle: matchedBook.title,
+            bookTitle: "A Different Title",
             pathBookKey: "other-path-key",
             date: .now,
             source: .wechat,
@@ -152,6 +152,24 @@ struct NoteAggregatorTests {
         let filtered = NoteAggregator.filter([entry], for: path, books: [matchedBook])
 
         #expect(filtered.map(\.id) == ["foreign-key-matched-book"])
+    }
+
+    @Test func pathFilterExcludesForeignKeyWhenOnlyTitleMatches() {
+        let path = PathFixture.path(bookCount: 2)
+        let entry = NoteEntry(
+            id: "foreign-key-title-only",
+            bookID: UUID(),
+            bookTitle: "Book 1",
+            pathBookKey: "other-path-key",
+            date: .now,
+            source: .wechat,
+            quote: nil,
+            thought: "same title, different book"
+        )
+
+        let filtered = NoteAggregator.filter([entry], for: path, books: [])
+
+        #expect(filtered.isEmpty)
     }
 
     @Test func pathFilterExcludesForeignKeyWhenBookMatchesNothing() {
