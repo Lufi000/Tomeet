@@ -36,22 +36,6 @@ struct ReadingRepositoryTests {
         #expect(stats.streakDays == 2)
     }
 
-    @Test func bookTotalsSumPerBookAndSortDescending() throws {
-        let container = try makeContainer()
-        let context = container.mainContext
-        let a = UUID(), b = UUID()
-        context.insert(ReadingRecord(date: .now, seconds: 60, bookID: a, bookTitle: "Alpha"))
-        context.insert(ReadingRecord(date: .now, seconds: 90, bookID: a, bookTitle: "Alpha"))
-        context.insert(ReadingRecord(date: .now, seconds: 400, bookID: b, bookTitle: "Beta"))
-        try context.save()
-
-        let totals = try ReadingRepository(context: context).bookTotals()
-
-        #expect(totals.map(\.title) == ["Beta", "Alpha"])
-        #expect(totals.first?.seconds == 400)
-        #expect(totals.last?.seconds == 150)
-    }
-
     @Test func reflectionWithoutRatingOrNoteIsNotSaved() throws {
         let container = try makeContainer()
         let context = container.mainContext
@@ -75,12 +59,23 @@ struct ReadingRepositoryTests {
 @Suite("Growth repository")
 @MainActor
 struct GrowthRepositoryTests {
-    @Test func unlockIsRecordedOnceAndDrainedOnce() throws {
+    private func makeBook(title: String, pages: Int?, progress: Double, finishedAt: Date?) -> Book {
+        Book(
+            title: title,
+            author: "Author",
+            format: .epub,
+            addedDate: finishedAt ?? .now,
+            lastOpenedDate: finishedAt,
+            readingProgress: progress,
+            pageCount: pages
+        )
+    }
+
+    @Test func finishedBookUnlocksAntOnceAndDrainsOnce() throws {
         let container = try ModelContainerFactory.make(isStoredInMemoryOnly: true)
         let context = container.mainContext
         let now = Date(timeIntervalSince1970: 1_700_200_000)
-        // 60 分钟 → 解锁 snail（0 分钟是默认档，不写行）。
-        context.insert(ReadingRecord(date: now, seconds: 3_600, bookID: UUID(), bookTitle: "A"))
+        context.insert(makeBook(title: "A", pages: 300, progress: 1, finishedAt: now))
         try context.save()
         let repo = GrowthRepository(context: context)
 
@@ -88,10 +83,41 @@ struct GrowthRepositoryTests {
         _ = try repo.evaluate(now: now)
         let unlocks = try context.fetch(FetchDescriptor<AchievementUnlock>())
 
-        #expect(first.totalMinutes == 60)
-        #expect(unlocks.filter { $0.achievementID == "animal:snail" }.count == 1)
-        #expect(try repo.drainNewlyUnlockedAnimals(now: now).contains(.snail))
+        #expect(abs(first.totals.heightCM - 1.95) < 0.0001)
+        #expect(first.unlocked.map(\.animal.id) == ["ant"])
+        #expect(unlocks.filter { $0.achievementID == "animal:ant" }.count == 1)
+        #expect(try repo.drainNewlyUnlockedAnimals(now: now).map(\.id) == ["ant"])
         #expect(try repo.drainNewlyUnlockedAnimals(now: now).isEmpty)
+    }
+
+    @Test func adapterUsesLatestReflectionAndSortsRulerByFinishDate() throws {
+        let container = try ModelContainerFactory.make(isStoredInMemoryOnly: true)
+        let context = container.mainContext
+        let early = Date(timeIntervalSince1970: 1_700_100_000)
+        let late = early.addingTimeInterval(86_400)
+        let first = makeBook(title: "Early", pages: 200, progress: 1, finishedAt: early)
+        let second = makeBook(title: "Late", pages: nil, progress: 1, finishedAt: late)
+        let reading = makeBook(title: "Reading", pages: 400, progress: 0.5, finishedAt: nil)
+        [first, second, reading].forEach(context.insert)
+        context.insert(Reflection(date: early, bookID: first.id, bookTitle: first.title, rating: 3, note: ""))
+        context.insert(Reflection(date: late, bookID: first.id, bookTitle: first.title, rating: 5, note: "好"))
+        try context.save()
+
+        let inputs = GrowthAdapter.inputs(
+            books: try context.fetch(FetchDescriptor<Book>()),
+            reflections: try context.fetch(FetchDescriptor<Reflection>())
+        )
+        let firstInput = try #require(inputs.first { $0.id == first.id })
+        #expect(firstInput.rating == 5)
+        #expect(firstInput.hasReflection)
+
+        let spines = GrowthAdapter.rulerBooks(from: inputs)
+        #expect(spines.map(\.title) == ["Early", "Late"])
+        #expect(spines.last?.thicknessCM == ReadingMetrics.defaultThicknessCM)
+
+        let snapshot = GrowthEngine.snapshot(for: inputs)
+        #expect(snapshot.totals.finishedBooks == 2)
+        #expect(GrowthAdapter.nextHeightGoalCM(for: inputs) == 10)
     }
 }
 

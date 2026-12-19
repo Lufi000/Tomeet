@@ -201,7 +201,7 @@ struct JournalView: View {
             }
             .tText(.button, color: Theme.accent)
             .buttonStyle(.plain)
-            .frame(minHeight: ReadingMetrics.minimumHitTarget)
+            .frame(minHeight: ReadingStats.minimumHitTarget)
             .disabled(books.isEmpty)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -405,8 +405,8 @@ private struct EditableRating: View {
                         .tIcon(IconRole.emphasis)
                         .foregroundStyle(star <= value ? Theme.accent : Theme.inkFaint)
                         .frame(
-                            width: ReadingMetrics.minimumHitTarget,
-                            height: ReadingMetrics.minimumHitTarget
+                            width: ReadingStats.minimumHitTarget,
+                            height: ReadingStats.minimumHitTarget
                         )
                 }
                 .buttonStyle(.plain)

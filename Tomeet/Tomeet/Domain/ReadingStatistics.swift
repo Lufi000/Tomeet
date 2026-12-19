@@ -23,38 +23,14 @@ struct ReadingStatistics: Equatable, Sendable {
     }
 }
 
-/// 一本书累计被读/听了多久。Ruler 的每根书脊用它决定高度。
-struct BookReadingTotal: Identifiable, Equatable, Sendable {
-    let id: UUID
-    let title: String
-    let author: String
-    let seconds: Int
-
-    var minutes: Int { seconds / 60 }
-}
-
-/// 书脊高度换算。Growth 的“成长高度”和 Ruler 的书脊必须来自同一个函数，
-/// 否则同一份数据在两个页面会讲出两个故事。
-enum ReadingMetrics {
-    static let minimumHeight: CGFloat = 24
-    static let maximumHeight: CGFloat = 220
+/// 统计口径的纯函数与通用布局下限。
+///
+/// **高度不在这里**：成长页的累计高度与尺子的书脊厚度只由
+/// `Features/Growth/Domain/ReadingMetrics.swift` 的厚度函数定义，
+/// 两处必须同源，避免同一个数字讲出两个故事。
+enum ReadingStats {
     /// HIG 最小可点区域。Growth / Ruler / Journal 共用，避免各写一个 44。
     static let minimumHitTarget: CGFloat = 44
-    /// Ruler 每根书脊占的列宽（含可点区域）。
-    static let rulerColumnWidth: CGFloat = 72
-
-    /// 平方根缩放：第一小时看得见，第一百小时也不会把其他书压成一条线。
-    static func height(forSeconds seconds: Int, among all: [Int]) -> CGFloat {
-        guard seconds > 0 else { return minimumHeight }
-        let peak = max(all.max() ?? 0, seconds)
-        guard peak > 0 else { return minimumHeight }
-        let ratio = sqrt(Double(seconds) / Double(peak))
-        return minimumHeight + CGFloat(ratio) * (maximumHeight - minimumHeight)
-    }
-
-    static func height(for total: BookReadingTotal, among all: [BookReadingTotal]) -> CGFloat {
-        height(forSeconds: total.seconds, among: all.map(\.seconds))
-    }
 
     /// 连续阅读天数。今天没读时从昨天往前数，避免上午打开 App 就显示 0。
     static func streak(endingAt now: Date,

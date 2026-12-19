@@ -169,7 +169,7 @@ struct DiscoverView: View {
             }
             .tText(.button, color: Theme.accent)
             .buttonStyle(.plain)
-            .frame(minHeight: ReadingMetrics.minimumHitTarget)
+            .frame(minHeight: ReadingStats.minimumHitTarget)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.md)

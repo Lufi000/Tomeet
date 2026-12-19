@@ -25,7 +25,7 @@ final class ReadingRepository: ReadingHistoryProviding {
         return ReadingStatistics(
             totalSeconds: daily.values.reduce(0, +),
             todaySeconds: today,
-            streakDays: ReadingMetrics.streak(endingAt: now, calendar: calendar, daily: daily),
+            streakDays: ReadingStats.streak(endingAt: now, calendar: calendar, daily: daily),
             booksStarted: max(started, books.filter { $0.readingProgress > 0 }.count),
             booksFinished: finished,
             booksInLibrary: books.count,
@@ -33,27 +33,7 @@ final class ReadingRepository: ReadingHistoryProviding {
         )
     }
 
-    func bookTotals() throws -> [BookReadingTotal] {
-        let records = try context.fetch(FetchDescriptor<ReadingRecord>())
-        let books = try context.fetch(FetchDescriptor<Book>())
-        var totals: [UUID: Int] = [:]
-        var titles: [UUID: String] = [:]
-        for record in records {
-            totals[record.bookID, default: 0] += record.seconds
-            titles[record.bookID] = record.bookTitle
-        }
-        return totals.map { bookID, seconds in
-            let book = books.first { $0.id == bookID }
-            return BookReadingTotal(
-                id: bookID,
-                title: book?.title ?? titles[bookID] ?? "Untitled",
-                author: book?.author ?? "",
-                seconds: seconds
-            )
-        }
-        .sorted { $0.seconds > $1.seconds }
-    }
-
+    
     func reflections(limit: Int?) throws -> [ReflectionEntry] {
         var descriptor = FetchDescriptor<Reflection>(
             sortBy: [SortDescriptor(\.date, order: .reverse)]

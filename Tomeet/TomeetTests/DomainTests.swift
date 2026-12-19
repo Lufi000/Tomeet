@@ -2,21 +2,8 @@ import Foundation
 import Testing
 @testable import Tomeet
 
-@Suite("Reading metrics")
-struct ReadingMetricsTests {
-    @Test func heightIsMonotonicAndBounded() {
-        let all = [0, 60, 600, 6_000]
-        let heights = all.map { ReadingMetrics.height(forSeconds: $0, among: all) }
-        #expect(heights[0] == ReadingMetrics.minimumHeight)
-        #expect(heights == heights.sorted())
-        #expect(heights.last! <= ReadingMetrics.maximumHeight)
-    }
-
-    @Test func peakBookReachesMaximumHeight() {
-        let all = [600, 1_200]
-        #expect(ReadingMetrics.height(forSeconds: 1_200, among: all) == ReadingMetrics.maximumHeight)
-    }
-
+@Suite("Reading stats")
+struct ReadingStatsTests {
     @Test func streakCountsBackFromToday() {
         let calendar = Calendar(identifier: .gregorian)
         let today = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
@@ -24,7 +11,7 @@ struct ReadingMetricsTests {
         for offset in 0..<3 {
             daily[calendar.date(byAdding: .day, value: -offset, to: today)!] = 60
         }
-        #expect(ReadingMetrics.streak(endingAt: today, calendar: calendar, daily: daily) == 3)
+        #expect(ReadingStats.streak(endingAt: today, calendar: calendar, daily: daily) == 3)
     }
 
     @Test func streakSurvivesEmptyToday() {
@@ -32,14 +19,14 @@ struct ReadingMetricsTests {
         let today = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
         let before = calendar.date(byAdding: .day, value: -2, to: today)!
-        #expect(ReadingMetrics.streak(endingAt: today, calendar: calendar,
-                                       daily: [yesterday: 60, before: 60]) == 2)
+        #expect(ReadingStats.streak(endingAt: today, calendar: calendar,
+                                    daily: [yesterday: 60, before: 60]) == 2)
     }
 
     @Test func durationTextNeverSaysZeroMinutesForSomethingRead() {
-        #expect(ReadingMetrics.durationText(seconds: 10) == "1 min")
-        #expect(ReadingMetrics.durationText(seconds: 3_600) == "1 h")
-        #expect(ReadingMetrics.durationText(seconds: 3_900) == "1 h 5 min")
+        #expect(ReadingStats.durationText(seconds: 10) == "1 min")
+        #expect(ReadingStats.durationText(seconds: 3_600) == "1 h")
+        #expect(ReadingStats.durationText(seconds: 3_900) == "1 h 5 min")
     }
 
     @Test func secondsInRangeUsesHalfOpenInterval() {
@@ -51,37 +38,6 @@ struct ReadingMetricsTests {
             end: 900
         ])
         #expect(stats.seconds(from: start, to: end) == 180)
-    }
-}
-
-@Suite("Growth")
-struct GrowthTests {
-    @Test func animalsUnlockAtThresholds() {
-        #expect(Animal.current(totalMinutes: 0) == .sprout)
-        #expect(Animal.current(totalMinutes: 59) == .sprout)
-        #expect(Animal.current(totalMinutes: 60) == .snail)
-        #expect(Animal.current(totalMinutes: 10_000) == .elephant)
-        #expect(Animal.next(totalMinutes: 0) == .snail)
-        #expect(Animal.next(totalMinutes: 10_000) == nil)
-    }
-
-    @Test func profileProgressIsClamped() {
-        var stats = ReadingStatistics()
-        stats.totalSeconds = 30 * 60
-        let profile = GrowthProfile.make(statistics: stats)
-        #expect(profile.current == .sprout)
-        #expect(profile.next == .snail)
-        #expect(profile.progressToNext > 0 && profile.progressToNext < 1)
-    }
-
-    @Test func achievementsReflectStatistics() {
-        var stats = ReadingStatistics()
-        stats.totalSeconds = 10 * 3_600
-        stats.streakDays = 3
-        stats.booksFinished = 1
-        let unlocked = AchievementCatalog.all(statistics: stats).filter(\.isUnlocked).map(\.id)
-        #expect(Set(unlocked).isSuperset(of: ["first-session", "streak-3", "finished-1", "ten-hours"]))
-        #expect(!unlocked.contains("five-books"))
     }
 }
 

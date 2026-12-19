@@ -1,17 +1,30 @@
 import SwiftUI
 import SwiftData
 
-/// 阅读尺：每本书一根书脊，高度来自与 Growth 共用的 `ReadingMetrics`。
-/// 书脊可点选；下面始终有一份等价的文字列表（不依赖空间位置也能读）。
+/// 阅读尺：已读完的书按真实厚度横向排开，上方是厘米刻度与下一个目标线。
+///
+/// 布局与换算全部交给 `RulerView` / `RulerLayout` / `ReadingMetrics`，
+/// 这里只负责取数（SwiftData → `GrowthBookInput`）和一份不依赖空间位置的文字列表。
 struct ReadingRulerView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(BookOpening.self) private var bookOpening
 
-    @State private var totals: [BookReadingTotal] = []
-    @State private var selectedID: UUID?
-    @State private var loadFailed = false
+    @Query private var books: [Book]
+    @Query private var reflections: [Reflection]
 
-    private var selected: BookReadingTotal? {
-        totals.first { $0.id == selectedID }
+    private var inputs: [GrowthBookInput] {
+        GrowthAdapter.inputs(books: books, reflections: reflections)
+    }
+
+    private var finishedInputs: [GrowthBookInput] {
+        inputs.filter(\.isFinished)
+    }
+
+    private var rulerBooks: [RulerBook] {
+        GrowthAdapter.rulerBooks(from: inputs)
+    }
+
+    private var nextGoalCM: Double? {
+        GrowthAdapter.nextHeightGoalCM(for: inputs)
     }
 
     var body: some View {
@@ -19,13 +32,15 @@ struct ReadingRulerView: View {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 summary
 
-                if totals.isEmpty {
+                if rulerBooks.isEmpty {
                     emptyState
                 } else {
-                    ruler
-                    if let selected {
-                        selectionCaption(selected)
-                    }
+                    RulerView(
+                        books: rulerBooks,
+                        nextGoalCM: nextGoalCM,
+                        onOpenBook: open
+                    )
+
                     bookList
                 }
             }
@@ -34,71 +49,15 @@ struct ReadingRulerView: View {
         .background(Theme.canvas)
         .navigationTitle("The Long Shelf")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Shelf unavailable", isPresented: $loadFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your reading history couldn't be loaded. Try again in a moment.")
-        }
-        .task { load() }
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("\(totals.count) \(totals.count == 1 ? "book" : "books")")
+            Text("\(rulerBooks.count) \(rulerBooks.count == 1 ? "book" : "books") finished")
                 .tText(.sectionTitle)
-            Text("Each spine is one book's reading time.")
-                .tText(.secondary)
+            Text("Each spine is one finished book, to scale. Thickness is estimated from page count; books without page data use 1.8 cm.")
+                .tText(.secondary, color: Theme.ink)
         }
-        .padding(.horizontal, Spacing.md)
-    }
-
-    // MARK: - Ruler
-
-    private var ruler: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .bottom, spacing: Spacing.sm) {
-                ForEach(totals) { total in
-                    Button {
-                        selectedID = total.id
-                    } label: {
-                        VStack(spacing: Spacing.xs) {
-                            Text(minutesText(total.seconds))
-                                .tText(.meta)
-
-                            RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                                .fill(selectedID == total.id ? Theme.accent : Theme.sand)
-                                .frame(
-                                    width: Spacing.sm,
-                                    height: ReadingMetrics.height(for: total, among: totals)
-                                )
-                        }
-                        .frame(width: ReadingMetrics.rulerColumnWidth)
-                        .frame(minHeight: ReadingMetrics.minimumHitTarget, alignment: .bottom)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        "\(total.title) by \(total.author), \(minutesText(total.seconds)) read"
-                    )
-                    .accessibilityAddTraits(selectedID == total.id ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, Spacing.md)
-            .padding(.bottom, Spacing.xs)
-        }
-        .accessibilityLabel("Reading time by book")
-    }
-
-    private func selectionCaption(_ total: BookReadingTotal) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(total.title)
-                .tText(.cellTitle)
-            Text("\(total.author) · \(minutesText(total.seconds))")
-                .tText(.meta)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.md)
-        .tCard()
         .padding(.horizontal, Spacing.md)
     }
 
@@ -106,42 +65,50 @@ struct ReadingRulerView: View {
 
     private var bookList: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Every book")
+            Text("Every finished book")
                 .tText(.sectionTitle)
 
-            ForEach(totals) { total in
+            ForEach(finishedInputs) { input in
                 Button {
-                    selectedID = total.id
+                    open(id: input.id)
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                         VStack(alignment: .leading, spacing: Spacing.xs) {
-                            Text(total.title)
+                            Text(input.title)
                                 .tText(.cellTitle)
-                                .lineLimit(2)
-                            Text(total.author)
-                                .tText(.meta)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(spineText(input))
+                                .tText(.meta, color: Theme.ink)
                         }
                         Spacer()
-                        Text(minutesText(total.seconds))
-                            .tText(.meta)
+                        Image(systemName: "chevron.right")
+                            .tIcon(IconRole.badge)
+                            .foregroundStyle(Theme.inkSecondary)
+                            .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(minHeight: ReadingMetrics.minimumHitTarget)
+                    .frame(minHeight: ReadingStats.minimumHitTarget)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(total.title) by \(total.author), \(minutesText(total.seconds)) read")
+                .accessibilityLabel("\(input.title), \(spineText(input))")
+                .accessibilityHint("Double tap to open this book")
             }
         }
         .padding(.horizontal, Spacing.md)
     }
 
+    private func spineText(_ input: GrowthBookInput) -> String {
+        let cm = ReadingMetrics.centimetersText(ReadingMetrics.thicknessCM(for: input))
+        return input.pageCount == nil ? "Spine \(cm) cm · estimated" : "Spine \(cm) cm"
+    }
+
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("No reading time yet.")
+            Text("No finished books yet.")
                 .tText(.body)
-            Text("Read or listen for a few minutes and your first spine will appear here.")
-                .tText(.secondary)
+            Text("Finish a book and its spine will appear here, measured against the next goal.")
+                .tText(.secondary, color: Theme.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.md)
@@ -149,20 +116,14 @@ struct ReadingRulerView: View {
         .padding(.horizontal, Spacing.md)
     }
 
-    // MARK: - Data
+    // MARK: - Open
 
-    private func minutesText(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes)m" }
-        return "\(minutes / 60)h \(minutes % 60)m"
+    private func open(_ book: RulerBook) {
+        open(id: book.id)
     }
 
-    private func load() {
-        do {
-            totals = try ReadingRepository(context: context).bookTotals()
-            if selectedID == nil { selectedID = totals.first?.id }
-        } catch {
-            loadFailed = true
-        }
+    private func open(id: UUID) {
+        guard let book = books.first(where: { $0.id == id }) else { return }
+        bookOpening.open(book, from: nil)
     }
 }

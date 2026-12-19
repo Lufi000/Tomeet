@@ -1,14 +1,17 @@
 import SwiftUI
 import SwiftData
 
-/// 生长页：累计时长 → 动物 → 成就。所有数值来自 ReadingMetrics / GrowthProfile，
-/// 与 Ruler、Journal 共享同一份计算，避免两个页面讲出两个故事。
+/// 生长页：累计高度（只按读完书的厚度）→ 下一个目标 → 动物墙 → 阅读尺子。
+///
+/// 高度与尺子同源：`ReadingMetrics.heightCM` 是唯一换算入口，
+/// `GrowthEngine.snapshot` 是纯函数，重复求值不会重复解锁。
 struct GrowthView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 动物格的列宽随 Dynamic Type 放大，AX 字号下自然降为单列，不截断条件文案。
+    @ScaledMetric(relativeTo: .body) private var cellMinWidth: CGFloat = Spacing.hero
 
-    @State private var profile: GrowthProfile?
-    @State private var achievements: [Achievement] = []
+    @State private var snapshot: GrowthSnapshot?
     @State private var newlyUnlocked: [Animal] = []
     @State private var showsUnlock = false
     @State private var loadFailed = false
@@ -31,11 +34,13 @@ struct GrowthView: View {
                             )
                     }
 
-                    if let profile {
-                        hero(profile)
-                        animalGrid(profile)
+                    if let snapshot {
+                        header(snapshot)
+                        if let goal = snapshot.nextGoal {
+                            nextGoalCard(goal)
+                        }
+                        animalWall(snapshot)
                         rulerLink
-                        achievementsSection
                     } else {
                         ProgressView()
                             .tint(Theme.accent)
@@ -62,52 +67,23 @@ struct GrowthView: View {
 
     // MARK: - Hero
 
-    private func hero(_ profile: GrowthProfile) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .center, spacing: Spacing.md) {
-                Image(systemName: profile.current.symbolName)
-                    .tIcon(IconRole.display)
-                    .foregroundStyle(Theme.accent)
-                    .frame(
-                        width: ReadingMetrics.minimumHitTarget,
-                        height: ReadingMetrics.minimumHitTarget
-                    )
-                    .accessibilityHidden(true)
+    private func header(_ snapshot: GrowthSnapshot) -> some View {
+        let total = snapshot.totals
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Total height")
+                .tText(.secondary, color: Theme.ink)
 
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(profile.current.displayName)
-                        .tText(.pageTitle)
-                    Text(profile.current.summary)
-                        .tText(.secondary)
-                }
-            }
+            heightValue(total.heightCM)
+                .accessibilityLabel(
+                    "Total height \(ReadingMetrics.centimetersText(total.heightCM)) centimeters"
+                )
 
-            HStack(spacing: Spacing.xs) {
-                Text(durationText(profile.statistics.totalSeconds))
-                    .tText(.body)
-                Text("read in total")
-                    .tText(.meta)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(profile.totalMinutes) minutes read in total")
+            Text("\(total.finishedBooks) books finished · \(total.reflections) reflections")
+                .tText(.meta, color: Theme.ink)
 
-            if let next = profile.next {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    HStack {
-                        Text("Next: \(next.displayName)")
-                            .tText(.meta)
-                        Spacer()
-                        Text("\(next.requiredMinutes / 60)h")
-                            .tText(.meta)
-                    }
-                    ProgressView(value: profile.progressToNext)
-                        .tint(Theme.accent)
-                        .accessibilityLabel("Progress to \(next.displayName)")
-                        .accessibilityValue("\(Int(profile.progressToNext * 100)) percent")
-                }
-            } else {
-                Text("Every animal is on your shelf. Keep reading.")
-                    .tText(.meta)
+            if total.finishedBooks == 0 {
+                Text("Finish your first book and the ant moves in.")
+                    .tText(.secondary, color: Theme.ink)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,39 +92,106 @@ struct GrowthView: View {
         .padding(.horizontal, Spacing.md)
     }
 
-    private func durationText(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) min" }
-        let hours = minutes / 60
-        let rest = minutes % 60
-        return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
+    /// AX 字号下先尝试横排；放不下时数字与单位换两行，绝不缩小字号。
+    private func heightValue(_ cm: Double) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                Text(ReadingMetrics.centimetersText(cm))
+                    .tText(.pageTitle)
+                    .monospacedDigit()
+                Text("cm")
+                    .tText(.secondary, color: Theme.ink)
+            }
+
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(ReadingMetrics.centimetersText(cm))
+                    .tText(.pageTitle)
+                    .monospacedDigit()
+                Text("cm")
+                    .tText(.secondary, color: Theme.ink)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+    }
+
+    private func nextGoalCard(_ goal: NextGoal) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Next goal")
+                .tText(.meta, color: Theme.ink)
+
+            HStack(spacing: Spacing.sm) {
+                Image(systemName: goal.animal.symbolName)
+                    .tIcon(IconRole.emphasis)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(goal.animal.name)
+                        .tText(.sectionTitle)
+                    Text(goal.animal.rule.goalText)
+                        .tText(.secondary, color: Theme.ink)
+                }
+            }
+
+            ProgressView(value: goal.progress)
+                .tint(Theme.accent)
+                .accessibilityLabel("\(goal.animal.name) unlock progress")
+                .accessibilityValue("\(Int((goal.progress * 100).rounded())) percent")
+
+            Text(goal.remainingText)
+                .tText(.meta, color: Theme.ink)
+        }
+        .padding(Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tCard(radius: Radius.lg)
+        .padding(.horizontal, Spacing.md)
     }
 
     // MARK: - Animals
 
-    private func animalGrid(_ profile: GrowthProfile) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+    private func animalWall(_ snapshot: GrowthSnapshot) -> some View {
+        let unlockedIDs = Set(snapshot.unlocked.map(\.animal.id))
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             Text("Animals")
                 .tText(.sectionTitle)
 
             LazyVGrid(
                 columns: [
-                    GridItem(.flexible(), spacing: Spacing.sm),
-                    GridItem(.flexible(), spacing: Spacing.sm),
-                    GridItem(.flexible(), spacing: Spacing.sm),
+                    GridItem(.adaptive(minimum: cellMinWidth), spacing: Spacing.sm, alignment: .top),
                 ],
-                spacing: Spacing.sm
+                alignment: .leading,
+                spacing: Spacing.lg
             ) {
-                ForEach(Animal.allCases) { animal in
-                    AnimalCard(
-                        animal: animal,
-                        isCurrent: animal == profile.current,
-                        isUnlocked: profile.totalMinutes >= animal.requiredMinutes
-                    )
+                ForEach(AnimalCatalog.all) { animal in
+                    animalCell(animal, unlocked: unlockedIDs.contains(animal.id))
                 }
             }
         }
         .padding(.horizontal, Spacing.md)
+    }
+
+    private func animalCell(_ animal: Animal, unlocked: Bool) -> some View {
+        VStack(spacing: Spacing.xs) {
+            Image(systemName: animal.symbolName)
+                .tIcon(IconRole.emphasis)
+                .foregroundStyle(unlocked ? Theme.ink : Theme.inkSecondary)
+                .frame(minWidth: Spacing.xl, minHeight: Spacing.xl)
+
+            Text(animal.name)
+                .tText(.body, color: Theme.ink)
+
+            Text(unlocked ? "Unlocked" : animal.rule.goalText)
+                .tText(.meta, color: Theme.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            unlocked
+                ? "\(animal.name), unlocked"
+                : "\(animal.name), locked, \(animal.rule.goalText)"
+        )
     }
 
     private var rulerLink: some View {
@@ -162,61 +205,18 @@ struct GrowthView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("The Long Shelf")
                         .tText(.cellTitle)
-                    Text("See every book's reading time as a spine.")
-                        .tText(.meta)
+                    Text("Every finished book as a spine, to scale.")
+                        .tText(.meta, color: Theme.ink)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .tIcon(IconRole.badge)
-                    .foregroundStyle(Theme.inkTertiary)
+                    .foregroundStyle(Theme.inkSecondary)
             }
             .padding(Spacing.md)
             .tCard()
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.md)
-    }
-
-    // MARK: - Achievements
-
-    private var achievementsSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Milestones")
-                .tText(.sectionTitle)
-
-            ForEach(achievements) { achievement in
-                HStack(spacing: Spacing.sm) {
-                    Image(systemName: achievement.symbolName)
-                        .tIcon(IconRole.control)
-                        .foregroundStyle(achievement.isUnlocked ? Theme.accent : Theme.inkFaint)
-                        .frame(
-                            width: ReadingMetrics.minimumHitTarget,
-                            height: ReadingMetrics.minimumHitTarget
-                        )
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(achievement.title)
-                            .tText(.cellTitle, color: achievement.isUnlocked ? nil : Theme.inkTertiary)
-                        Text(achievement.detail)
-                            .tText(.meta)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: achievement.isUnlocked ? "checkmark.circle.fill" : "lock")
-                        .tIcon(IconRole.badge)
-                        .foregroundStyle(achievement.isUnlocked ? Theme.accent : Theme.inkFaint)
-                        .accessibilityHidden(true)
-                }
-                .padding(Spacing.sm)
-                .tCard()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    "\(achievement.title), \(achievement.detail), \(achievement.isUnlocked ? "unlocked" : "locked")"
-                )
-            }
-        }
         .padding(.horizontal, Spacing.md)
     }
 
@@ -233,7 +233,7 @@ struct GrowthView: View {
                 Text(unlockTitle)
                     .tText(.cellTitle)
                 Text("A new animal joined your shelf.")
-                    .tText(.secondary)
+                    .tText(.secondary, color: Theme.ink)
             }
 
             Spacer()
@@ -247,8 +247,8 @@ struct GrowthView: View {
                     .tIcon(IconRole.badge)
                     .foregroundStyle(Theme.inkSecondary)
                     .frame(
-                        width: ReadingMetrics.minimumHitTarget,
-                        height: ReadingMetrics.minimumHitTarget
+                        width: ReadingStats.minimumHitTarget,
+                        height: ReadingStats.minimumHitTarget
                     )
             }
             .buttonStyle(.plain)
@@ -265,7 +265,7 @@ struct GrowthView: View {
     }
 
     private var unlockTitle: String {
-        let names = newlyUnlocked.map(\.displayName)
+        let names = newlyUnlocked.map(\.name)
         if names.count == 1 { return "\(names[0]) unlocked" }
         return "\(names.joined(separator: ", ")) unlocked"
     }
@@ -274,12 +274,8 @@ struct GrowthView: View {
 
     private func load() {
         do {
-            let reading = ReadingRepository(context: context)
-            let stats = try reading.statistics(now: .now)
-            achievements = AchievementCatalog.all(statistics: stats)
-
             let growth = GrowthRepository(context: context)
-            profile = try growth.evaluate(now: .now)
+            snapshot = try growth.evaluate(now: .now)
 
             let pending = try growth.drainNewlyUnlockedAnimals(now: .now)
             if !pending.isEmpty {
@@ -291,52 +287,5 @@ struct GrowthView: View {
         } catch {
             loadFailed = true
         }
-    }
-}
-
-private struct AnimalCard: View {
-    let animal: Animal
-    let isCurrent: Bool
-    let isUnlocked: Bool
-
-    var body: some View {
-        VStack(spacing: Spacing.xs) {
-            Image(systemName: animal.symbolName)
-                .tIcon(IconRole.emphasis)
-                .foregroundStyle(isUnlocked ? Theme.accent : Theme.inkFaint)
-                .overlay(alignment: .bottomTrailing) {
-                    if !isUnlocked {
-                        Image(systemName: "lock.fill")
-                            .tIcon(IconRole.badge)
-                            .foregroundStyle(Theme.inkTertiary)
-                    }
-                }
-
-            Text(animal.displayName)
-                .tText(.cellTitle, color: isUnlocked ? nil : Theme.inkTertiary)
-                .lineLimit(1)
-
-            Text(isUnlocked ? (isCurrent ? "Now" : "Unlocked") : requirementText)
-                .tText(.meta)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.sm)
-        .tCard()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-    }
-
-    private var requirementText: String {
-        let hours = animal.requiredMinutes / 60
-        return hours > 0 ? "\(hours)h" : "Locked"
-    }
-
-    private var accessibilityText: String {
-        if isUnlocked {
-            return isCurrent
-                ? "\(animal.displayName), current animal"
-                : "\(animal.displayName), unlocked"
-        }
-        return "\(animal.displayName), locked until \(animal.requiredMinutes / 60) hours of reading"
     }
 }

@@ -20,7 +20,6 @@ struct ReflectionEntry: Identifiable, Equatable, Sendable {
 /// View 层依赖这些协议，测试可以换成内存实现。
 protocol ReadingHistoryProviding {
     func statistics(now: Date) throws -> ReadingStatistics
-    func bookTotals() throws -> [BookReadingTotal]
     func reflections(limit: Int?) throws -> [ReflectionEntry]
     func saveReflection(_ draft: ReflectionDraft) throws
 }
