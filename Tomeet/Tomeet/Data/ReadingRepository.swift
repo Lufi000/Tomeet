@@ -70,7 +70,9 @@ final class ReadingRepository: ReadingHistoryProviding {
             bookID: draft.bookID,
             bookTitle: draft.bookTitle,
             rating: draft.rating,
-            note: trimmed
+            note: trimmed,
+            source: draft.source,
+            pathBookKey: draft.pathBookKey
         ))
         try context.save()
     }

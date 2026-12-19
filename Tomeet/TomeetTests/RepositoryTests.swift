@@ -54,6 +54,29 @@ struct ReadingRepositoryTests {
         #expect(saved.first?.note == "good")
         #expect(saved.first?.rating == 4)
     }
+
+    @Test func wechatDraftKeepsSourceAndPathBookKey() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let repo = ReadingRepository(context: context)
+        let bookID = UUID()
+
+        try repo.saveReflection(
+            ReflectionDraft(
+                bookID: bookID,
+                bookTitle: "金钱心理学",
+                rating: nil,
+                note: "从微信读书粘过来",
+                date: .now,
+                source: .wechat,
+                pathBookKey: "finance-02-psychology"
+            )
+        )
+
+        let saved = try #require(try context.fetch(FetchDescriptor<Reflection>()).first)
+        #expect(saved.source == .wechat)
+        #expect(saved.pathBookKey == "finance-02-psychology")
+    }
 }
 
 @Suite("Growth repository")

@@ -9,6 +9,7 @@ struct NotesView: View {
     @Query private var books: [Book]
     @State private var groups: [NoteBookGroup] = []
     @State private var loadFailed = false
+    @State private var showsImport = false
 
     var body: some View {
         ScrollView {
@@ -40,6 +41,12 @@ struct NotesView: View {
         }
         .task { load() }
         .onChange(of: books.count) { load() }
+        .toolbar {
+            Button("Import from WeChat") { showsImport = true }
+        }
+        .sheet(isPresented: $showsImport) {
+            WeChatImportView(path: path) { load() }
+        }
     }
 
     // MARK: - 内容

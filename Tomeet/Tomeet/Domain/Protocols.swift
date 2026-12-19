@@ -6,6 +6,8 @@ struct ReflectionDraft: Equatable, Sendable {
     var rating: Int?
     var note: String
     var date: Date
+    var source: NoteSource = .reflection
+    var pathBookKey: String? = nil
 }
 
 struct ReflectionEntry: Identifiable, Equatable, Sendable {
