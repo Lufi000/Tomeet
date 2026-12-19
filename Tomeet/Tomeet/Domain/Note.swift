@@ -68,7 +68,8 @@ enum NoteAggregator {
                     thought: reflection.note
                 )
             }
-        return (highlightEntries + reflectionEntries).sorted { $0.date > $1.date }
+        return (highlightEntries + reflectionEntries)
+            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
     }
 
     /// 把能匹配到路径书的条目补上 `pathBookKey`，让高亮、Journal 想法和外来的微信笔记落到同一组。
@@ -109,8 +110,8 @@ enum NoteAggregator {
         )
         let normalizedTitles = Set(path.books.map { BookImporter.normalize($0.title) })
         return entries.filter { entry in
-            if let key = entry.pathBookKey {
-                return pathKeys.contains(key)
+            if let key = entry.pathBookKey, pathKeys.contains(key) {
+                return true
             }
             if matchedBookIDs.contains(entry.bookID) {
                 return true

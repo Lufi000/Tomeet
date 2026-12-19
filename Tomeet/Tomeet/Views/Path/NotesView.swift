@@ -92,7 +92,12 @@ struct NotesView: View {
 
     private func load() {
         do {
-            let paths = (try? PathCatalogLoader.load().directions.flatMap(\.paths)) ?? []
+            let paths: [PathDefinition]
+            if let path {
+                paths = [path]
+            } else {
+                paths = (try? PathCatalogLoader.load().directions.flatMap(\.paths)) ?? []
+            }
             let notes = try ReadingRepository(context: context).notes()
             let resolved = NoteAggregator.resolvingPathKeys(notes, paths: paths, books: books)
             let filtered = path.map { NoteAggregator.filter(resolved, for: $0, books: books) } ?? resolved

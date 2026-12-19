@@ -57,9 +57,13 @@ struct PathView: View {
     // MARK: - 内容
 
     private var trialBadge: some View {
-        Label("Free trial · every path unlocked", systemImage: "gift")
-            .tText(.meta)
-            .padding(Spacing.sm)
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: "gift")
+                .tIcon(IconRole.badge)
+            Text("Free trial · every path unlocked")
+                .tText(.meta)
+        }
+        .padding(Spacing.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tCard()
     }

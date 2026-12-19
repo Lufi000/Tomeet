@@ -135,6 +135,43 @@ struct NoteAggregatorTests {
         #expect(Set(filtered.map(\.id)) == Set(["path", "matched", "title"]))
     }
 
+    @Test func pathFilterFallsBackToBookMatchWhenKeyBelongsToAnotherPath() {
+        let path = PathFixture.path(bookCount: 2)
+        let matchedBook = Book(title: "Book 1", author: "Author", format: .epub)
+        let entry = NoteEntry(
+            id: "foreign-key-matched-book",
+            bookID: matchedBook.id,
+            bookTitle: matchedBook.title,
+            pathBookKey: "other-path-key",
+            date: .now,
+            source: .wechat,
+            quote: nil,
+            thought: "key from another path"
+        )
+
+        let filtered = NoteAggregator.filter([entry], for: path, books: [matchedBook])
+
+        #expect(filtered.map(\.id) == ["foreign-key-matched-book"])
+    }
+
+    @Test func pathFilterExcludesForeignKeyWhenBookMatchesNothing() {
+        let path = PathFixture.path(bookCount: 2)
+        let entry = NoteEntry(
+            id: "foreign-key-unmatched-book",
+            bookID: UUID(),
+            bookTitle: "Unrelated",
+            pathBookKey: "other-path-key",
+            date: .now,
+            source: .wechat,
+            quote: nil,
+            thought: "not in this path"
+        )
+
+        let filtered = NoteAggregator.filter([entry], for: path, books: [])
+
+        #expect(filtered.isEmpty)
+    }
+
     @Test func resolvingPathKeysMergesLibraryHighlightWithPathReflection() {
         let book = Book(title: "Book 1", author: "Author", format: .epub)
         let highlight = Highlight(
