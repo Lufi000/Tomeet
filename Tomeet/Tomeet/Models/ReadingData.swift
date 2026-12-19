@@ -42,14 +42,34 @@ final class Reflection {
     var bookTitle: String
     var rating: Int?
     var note: String
+    /// 旧行迁移时默认成普通手账；微信导入写 `.wechat`。
+    var sourceRaw: String = "reflection"
+    /// 微信导入的笔记可能还没有对应的 `Book` 行，用路径里的书 key 归组。
+    var pathBookKey: String?
 
-    init(date: Date, bookID: UUID, bookTitle: String, rating: Int?, note: String, id: UUID = UUID()) {
+    init(
+        date: Date,
+        bookID: UUID,
+        bookTitle: String,
+        rating: Int?,
+        note: String,
+        source: NoteSource = .reflection,
+        pathBookKey: String? = nil,
+        id: UUID = UUID()
+    ) {
         self.id = id
         self.date = date
         self.bookID = bookID
         self.bookTitle = bookTitle
         self.rating = rating
         self.note = note
+        self.sourceRaw = source.rawValue
+        self.pathBookKey = pathBookKey
+    }
+
+    var source: NoteSource {
+        get { NoteSource(rawValue: sourceRaw) ?? .reflection }
+        set { sourceRaw = newValue.rawValue }
     }
 }
 

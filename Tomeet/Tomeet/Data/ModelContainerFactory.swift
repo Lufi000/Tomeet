@@ -7,7 +7,7 @@ enum ModelContainerFactory {
         try make(url: nil, isStoredInMemoryOnly: isStoredInMemoryOnly)
     }
 
-    /// 迁移测试用：在指定文件上打开 V2（会跑 V1→V2 迁移）。
+    /// 迁移测试用：在指定文件上打开 V3（会跑 V1→V2→V3 迁移）。
     static func make(at url: URL) throws -> ModelContainer {
         try make(url: url, isStoredInMemoryOnly: false)
     }
@@ -20,7 +20,7 @@ enum ModelContainerFactory {
     }
 
     private static func make(url: URL?, isStoredInMemoryOnly: Bool) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: TomeetSchemaV2.self)
+        let schema = Schema(versionedSchema: TomeetSchemaV3.self)
         let configuration: ModelConfiguration
         if let url {
             configuration = ModelConfiguration(schema: schema, url: url)

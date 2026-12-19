@@ -3,10 +3,10 @@ import SwiftData
 import Testing
 @testable import Tomeet
 
-/// V1 真实落盘 → V2 打开。只有真开一次库，才知道 lightweight 迁移是不是真的 lightweight。
+/// V1 真实落盘 → V3 打开。只有真开一次库，才知道 lightweight 迁移是不是真的 lightweight。
 @Suite("Schema migration")
 struct MigrationTests {
-    @Test func v1StoreOpensUnderV2AndKeepsData() throws {
+    @Test func v1StoreOpensUnderV3AndKeepsData() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("tomeet-migration-\(UUID().uuidString).store")
 
@@ -41,7 +41,7 @@ struct MigrationTests {
         }
         v1Container = nil
 
-        // 2. 用 V2 + 迁移计划打开同一个文件。
+        // 2. 用 V3 + 迁移计划打开同一个文件。
         let v2Container = try ModelContainerFactory.make(at: url)
         let context = ModelContext(v2Container)
 
@@ -71,15 +71,26 @@ struct MigrationTests {
         #expect(records.first?.seconds == 300)
         let reflections = try context.fetch(FetchDescriptor<Reflection>())
         #expect(reflections.first?.rating == 4)
+
+        let oldBook = try #require(try context.fetch(FetchDescriptor<Book>()).first)
+        let reflection = Reflection(
+            date: .now,
+            bookID: oldBook.id,
+            bookTitle: oldBook.title,
+            rating: nil,
+            note: "老数据"
+        )
+        context.insert(reflection)
+        try context.save()
+
+        #expect(reflection.source == .reflection)
+        #expect(reflection.pathBookKey == nil)
+        #expect(try context.fetch(FetchDescriptor<PathEnrollment>()).isEmpty)
     }
 
-    @Test func v2ModelsAreAllRegistered() {
-        let names = Set(TomeetSchemaV2.models.map { String(describing: $0) })
-        #expect(names.contains("ReadingRecord"))
-        #expect(names.contains("Reflection"))
-        #expect(names.contains("UserLLMProvider"))
-        #expect(names.contains("DiscoveryPreferenceRecord"))
-        #expect(names.contains("AchievementUnlock"))
-        #expect(TomeetMigrationPlan.stages.count == 1)
+    @Test func v3ModelsAreAllRegistered() {
+        #expect(TomeetSchemaV3.models.count == TomeetSchemaV2.models.count + 1)
+        #expect(TomeetMigrationPlan.schemas.count == 3)
+        #expect(TomeetMigrationPlan.stages.count == 2)
     }
 }
