@@ -34,6 +34,7 @@ struct LibraryView: View {
     @State private var viewMode: LibraryViewMode = .grid
     @State private var sortMode: LibrarySortMode = .recent
     @State private var groupMode: LibraryGroupMode = .all
+    @State private var shelfFilter: ShelfFilter = .all
     @State private var presentedListen: Book?
     @State private var peekBook: Book?
     /// 各书籍封面在全局坐标系中的位置，由 `BookGridCell` / 列表行通过 preference 上报。
@@ -67,9 +68,12 @@ struct LibraryView: View {
     /// 搜索只过滤本地书架：书名 / 作者 / 主题名。
     /// **不做正文全文检索** —— 那是另一个子系统。
     private var visibleBooks: [Book] {
+        let onShelf = sortedBooks.filter {
+            shelfFilter.admits(catalogID: $0.catalogID, sourceFileName: $0.sourceFileName)
+        }
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return sortedBooks }
-        return sortedBooks.filter { book in
+        guard !query.isEmpty else { return onShelf }
+        return onShelf.filter { book in
             if book.title.localizedStandardContains(query) { return true }
             if book.author.localizedStandardContains(query) { return true }
             return themeNames(of: book).contains { $0.localizedStandardContains(query) }
@@ -348,6 +352,20 @@ struct LibraryView: View {
 
     // MARK: - 内容
 
+    /// 公版书架 / 我的导入 之间的切换。搜索与分组都在这个过滤结果之上继续生效。
+    private var shelfFilterBar: some View {
+        Picker("Shelf", selection: $shelfFilter) {
+            ForEach(ShelfFilter.allCases) { filter in
+                Text(filter.displayName).tag(filter)
+            }
+        }
+        .pickerStyle(.segmented)
+        .tint(Theme.accent)
+        .padding(.horizontal, Spacing.md)
+        .padding(.bottom, Spacing.xs)
+        .accessibilityLabel("Filter library")
+    }
+
     /// 书架为空：页头已经说了欢迎语，这里只剩插画 + 一句引导 + 按钮。
     private var emptyState: some View {
         ScrollView {
@@ -373,6 +391,7 @@ struct LibraryView: View {
         ScrollView {
             LazyVStack(spacing: Spacing.lg, pinnedViews: [.sectionHeaders]) {
                 header
+                shelfFilterBar
                 ForEach(booksByTheme, id: \.theme.id) { section in
                     Section {
                         bookGrid(section.books)
@@ -404,6 +423,7 @@ struct LibraryView: View {
         ScrollView {
             LazyVStack(spacing: Spacing.lg) {
                 header
+                shelfFilterBar
                 // 横向边距挂在网格上，不是挂在外层 VStack 上：
                 // `TPageHeader` 自带 md 边距，套在外层会让标题变成 48pt、
                 // 而网格还是 24pt —— 同一页两个左边距。列表与空态没有外层，
@@ -440,6 +460,12 @@ struct LibraryView: View {
         !searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    private var noResultsText: String {
+        if isFiltering { return "No books match “\(searchText)”." }
+        if shelfFilter != .all { return "No books on this shelf yet." }
+        return "No books in this view."
+    }
+
     /// 三条内容路径**共用**的判断点。抽成 static 是为了能被测试钉住 ——
     /// 这条判断原先只存在于网格那条路径里。
     static func hasNothingToShow(
@@ -451,7 +477,7 @@ struct LibraryView: View {
     }
 
     private var noResultsScreen: some View {
-        Text(isFiltering ? "No books match “\(searchText)”." : "No books in this view.")
+        Text(noResultsText)
             .tText(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -497,7 +523,11 @@ struct LibraryView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            header.background(Theme.canvas)
+            VStack(spacing: 0) {
+                header
+                shelfFilterBar
+            }
+            .background(Theme.canvas)
         }
     }
 

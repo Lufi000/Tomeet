@@ -1,10 +1,12 @@
 import SwiftUI
+import SwiftData
 
 /// 对话区(消息流 + 输入条),绑定单本书。BookDetailView 面板与 AIAssistantView 全屏页共用。
 /// 视觉按 Manta:用户消息黑色胶囊、AI 回复纯文本无气泡、空态为居中竖排预设问题。
 struct BookChatView: View {
     let book: Book
 
+    @Environment(\.modelContext) private var modelContext
     @State private var viewModel: AIChatViewModel
     @State private var input = ""
     /// 建议问题在 init 算一次,避免每次 body 重算都重读磁盘 JSON。
@@ -20,7 +22,21 @@ struct BookChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             messageList
+            if !viewModel.messages.isEmpty {
+                Text("AI can be wrong. Check important details against the book.")
+                    .tText(.hint)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.bottom, Spacing.xs)
+            }
             inputBar
+        }
+        .task {
+            viewModel.chatService = ProviderChatService.resolve(
+                context: modelContext,
+                book: book
+            )
         }
     }
 

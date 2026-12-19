@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class AIChatViewModel {
-    private let chatService: any ChatService
+    var chatService: any ChatService
 
     var messages: [ChatMessage] = []
     /// 对话上下文固定为创建时传入的书(详情页「对话」入口,不再支持换书)。
@@ -40,7 +40,7 @@ final class AIChatViewModel {
             }
         } catch {
             guard let index = messages.firstIndex(where: { $0.id == assistantID }) else { return }
-            messages[index].text = "Something went wrong. Please check your connection and try again."
+            messages[index].text = "I couldn't reach the AI service. Check your connection and send again."
         }
     }
 }
