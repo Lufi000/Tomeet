@@ -13,3 +13,98 @@ enum NoteSource: String, CaseIterable, Sendable {
         }
     }
 }
+
+struct NoteEntry: Identifiable, Equatable, Sendable {
+    let id: String
+    let bookID: UUID
+    let bookTitle: String
+    let pathBookKey: String?
+    let date: Date
+    let source: NoteSource
+    let quote: String?
+    let thought: String?
+}
+
+struct NoteBookGroup: Identifiable, Equatable, Sendable {
+    let id: String
+    let bookTitle: String
+    let entries: [NoteEntry]
+}
+
+enum NoteAggregator {
+    static func entries(
+        highlights: [Highlight],
+        reflections: [Reflection],
+        books: [Book]
+    ) -> [NoteEntry] {
+        let titles = Dictionary(uniqueKeysWithValues: books.map { ($0.id, $0.title) })
+        let highlightEntries = highlights.map { highlight in
+            NoteEntry(
+                id: "highlight-\(highlight.id.uuidString)",
+                bookID: highlight.bookID,
+                bookTitle: titles[highlight.bookID] ?? "Unknown book",
+                pathBookKey: nil,
+                date: highlight.createdAt,
+                source: .highlight,
+                quote: highlight.text,
+                thought: nilIfBlank(highlight.note)
+            )
+        }
+        let reflectionEntries = reflections
+            .filter { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { reflection in
+                NoteEntry(
+                    id: "reflection-\(reflection.id.uuidString)",
+                    bookID: reflection.bookID,
+                    bookTitle: reflection.bookTitle,
+                    pathBookKey: reflection.pathBookKey,
+                    date: reflection.date,
+                    source: reflection.source,
+                    quote: nil,
+                    thought: reflection.note
+                )
+            }
+        return (highlightEntries + reflectionEntries).sorted { $0.date > $1.date }
+    }
+
+    static func filter(_ entries: [NoteEntry], for path: PathDefinition, books: [Book]) -> [NoteEntry] {
+        let pathKeys = Set(path.books.map(\.key))
+        let matchedBookIDs = Set(
+            path.books.compactMap { PathBookMatcher.book(for: $0, in: books)?.id }
+        )
+        let normalizedTitles = Set(path.books.map { BookImporter.normalize($0.title) })
+        return entries.filter { entry in
+            if let key = entry.pathBookKey {
+                return pathKeys.contains(key)
+            }
+            if matchedBookIDs.contains(entry.bookID) {
+                return true
+            }
+            return normalizedTitles.contains(BookImporter.normalize(entry.bookTitle))
+        }
+    }
+
+    static func groupedByBook(_ entries: [NoteEntry]) -> [NoteBookGroup] {
+        var order: [String] = []
+        var grouped: [String: [NoteEntry]] = [:]
+        for entry in entries {
+            let key = entry.pathBookKey.map { "path:\($0)" } ?? "book:\(entry.bookID.uuidString)"
+            if grouped[key] == nil {
+                order.append(key)
+            }
+            grouped[key, default: []].append(entry)
+        }
+        return order.compactMap { key in
+            guard let entries = grouped[key], let first = entries.first else { return nil }
+            return NoteBookGroup(id: key, bookTitle: first.bookTitle, entries: entries)
+        }
+    }
+
+    private static func nilIfBlank(_ value: String?) -> String? {
+        guard let value,
+              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return value
+    }
+}

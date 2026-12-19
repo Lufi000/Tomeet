@@ -34,6 +34,17 @@ final class ReadingRepository: ReadingHistoryProviding {
     }
 
     
+    func notes() throws -> [NoteEntry] {
+        let highlights = try context.fetch(
+            FetchDescriptor<Highlight>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        )
+        let reflections = try context.fetch(
+            FetchDescriptor<Reflection>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        )
+        let books = try context.fetch(FetchDescriptor<Book>())
+        return NoteAggregator.entries(highlights: highlights, reflections: reflections, books: books)
+    }
+
     func reflections(limit: Int?) throws -> [ReflectionEntry] {
         var descriptor = FetchDescriptor<Reflection>(
             sortBy: [SortDescriptor(\.date, order: .reverse)]
