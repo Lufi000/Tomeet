@@ -36,6 +36,11 @@ struct PathDetailView: View {
                     joinButton
                 }
 
+                NavigationLink("Notes from this path") {
+                    NotesView(path: path)
+                }
+                .tText(.button)
+
                 bookList
             }
             .padding(.vertical, Spacing.sm)

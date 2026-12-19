@@ -39,6 +39,13 @@ struct PathView: View {
                     }
                 }
                 .padding(.vertical, Spacing.sm)
+
+                NavigationLink("All notes") {
+                    NotesView(path: nil)
+                }
+                .tText(.button)
+                .padding(.horizontal, Spacing.md)
+                .padding(.bottom, Spacing.xl)
             }
             .background(Theme.canvas)
             .navigationTitle("")

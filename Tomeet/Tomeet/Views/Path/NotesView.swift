@@ -1,0 +1,97 @@
+import SwiftUI
+import SwiftData
+
+/// 笔记页：把高亮与想法按书聚在一起，可从路径页或单条路径进入。
+struct NotesView: View {
+    let path: PathDefinition?
+
+    @Environment(\.modelContext) private var context
+    @Query private var books: [Book]
+    @State private var groups: [NoteBookGroup] = []
+    @State private var loadFailed = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                TPageHeader(
+                    path.map { "Notes · \($0.title)" } ?? "Notes",
+                    subtitle: "Your own words, grouped by book."
+                )
+
+                if groups.isEmpty {
+                    TEmptyState(
+                        illustration: "EmptyStateReading",
+                        title: "No notes yet",
+                        message: "Highlight a passage while reading, or write a reflection in Journal."
+                    )
+                } else {
+                    ForEach(groups) { group in
+                        bookSection(group)
+                    }
+                }
+            }
+            .padding(.vertical, Spacing.sm)
+        }
+        .background(Theme.canvas)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Couldn't load notes", isPresented: $loadFailed) {
+            Button("OK", role: .cancel) {}
+        }
+        .task { load() }
+        .onChange(of: books.count) { load() }
+    }
+
+    // MARK: - 内容
+
+    private func bookSection(_ group: NoteBookGroup) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text(group.bookTitle)
+                .tText(.sectionTitle)
+
+            ForEach(group.entries) { entry in
+                noteRow(entry)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.md)
+        .tCard()
+        .padding(.horizontal, Spacing.md)
+    }
+
+    private func noteRow(_ entry: NoteEntry) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.xs) {
+                Text(entry.source.displayName)
+                    .tText(.meta)
+                Text(entry.date.formatted(date: .abbreviated, time: .omitted))
+                    .tText(.meta)
+            }
+
+            if let quote = entry.quote {
+                Text("“\(quote)”")
+                    .tText(.body)
+            }
+
+            if let thought = entry.thought {
+                Text(thought)
+                    .tText(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - 数据
+
+    private func load() {
+        do {
+            let notes = try ReadingRepository(context: context).notes()
+            let filtered = path.map { NoteAggregator.filter(notes, for: $0, books: books) } ?? notes
+            groups = NoteAggregator.groupedByBook(filtered)
+            loadFailed = false
+        } catch {
+            groups = []
+            loadFailed = true
+        }
+    }
+}
