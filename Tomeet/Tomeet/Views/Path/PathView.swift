@@ -33,7 +33,7 @@ struct PathView: View {
                             message: "Update the app and try again."
                         )
                     } else {
-                        ForEach(directions) { direction in
+                        ForEach(directions.filter { !$0.paths.isEmpty }) { direction in
                             directionSection(direction)
                         }
                     }
@@ -115,7 +115,7 @@ struct PathView: View {
             return "Completed"
         }
         let schedule = PathSchedule(bookCount: path.books.count, joinedAt: enrollment.joinedAt)
-        return "Week \(schedule.currentWeek(now: .now)) of \(path.books.count)"
+        return "Week \(schedule.currentWeek(now: .now)) of \(path.weeks)"
     }
 
     // MARK: - 数据

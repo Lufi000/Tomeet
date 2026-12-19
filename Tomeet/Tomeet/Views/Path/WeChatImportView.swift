@@ -17,8 +17,13 @@ struct WeChatImportView: View {
         WeChatNoteImporter.targets(path: path, books: books)
     }
 
+    private var isSelectionValid: Bool {
+        guard let selectedTargetID else { return false }
+        return targets.contains { $0.id == selectedTargetID }
+    }
+
     private var canSave: Bool {
-        selectedTargetID != nil && WeChatNoteImporter.normalize(text) != nil
+        isSelectionValid && WeChatNoteImporter.normalize(text) != nil
     }
 
     var body: some View {
@@ -51,6 +56,7 @@ struct WeChatImportView: View {
                 }
             }
             .task { selectedTargetID = targets.first?.id }
+            .onChange(of: targets.map(\.id)) { reselectIfNeeded() }
             .alert("Couldn't save", isPresented: $saveFailed) {
                 Button("OK", role: .cancel) {}
             }
@@ -91,6 +97,12 @@ struct WeChatImportView: View {
     }
 
     // MARK: - 保存
+
+    private func reselectIfNeeded() {
+        if !isSelectionValid {
+            selectedTargetID = targets.first?.id
+        }
+    }
 
     private func save() {
         guard let selectedTargetID,

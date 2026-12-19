@@ -4,11 +4,9 @@ import SwiftData
 @MainActor
 final class PathRepository {
     private let context: ModelContext
-    private let calendar: Calendar
 
-    init(context: ModelContext, calendar: Calendar = .current) {
+    init(context: ModelContext) {
         self.context = context
-        self.calendar = calendar
     }
 
     func enrollment(pathID: String) throws -> PathEnrollment? {

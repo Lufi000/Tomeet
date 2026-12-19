@@ -66,7 +66,7 @@ struct PathDetailView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Week \(schedule.currentWeek(now: .now)) of \(path.books.count)")
+            Text("Week \(schedule.currentWeek(now: .now)) of \(path.weeks)")
                 .tText(.sectionTitle)
             Text("\(completedBookCount) of \(path.books.count) read")
                 .tText(.meta)

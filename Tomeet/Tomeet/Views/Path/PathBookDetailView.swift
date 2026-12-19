@@ -12,6 +12,7 @@ struct PathBookDetailView: View {
     @Query private var books: [Book]
 
     @State private var showsImport = false
+    @State private var importDidNotMatch = false
     @State private var saveFailed = false
     @State private var currentEnrollment: PathEnrollment?
 
@@ -55,7 +56,9 @@ struct PathBookDetailView: View {
 
                 section("Why this book", text: pathBook.whyNow)
                 bullets("Before you read", items: pathBook.preQuestions)
-                section("Key chapters", text: pathBook.keyChapters.joined(separator: " · "))
+                if !pathBook.keyChapters.isEmpty {
+                    section("Key chapters", text: pathBook.keyChapters.joined(separator: " · "))
+                }
                 bullets("After you read", items: pathBook.postCheck)
 
                 if let bridge = pathBook.bridgeFromPrev {
@@ -78,6 +81,9 @@ struct PathBookDetailView: View {
             Text("Try again in a moment.")
         }
         .bookImportPresentation(isPresented: $showsImport)
+        .onChange(of: books.count) {
+            importDidNotMatch = matchedBook == nil
+        }
         .task {
             if currentEnrollment == nil, let enrollment {
                 currentEnrollment = enrollment
@@ -128,11 +134,23 @@ struct PathBookDetailView: View {
                 TButton("Import EPUB", style: .secondary) {
                     showsImport = true
                 }
+                if importDidNotMatch {
+                    Text("Imported, but it doesn't match this guide's title and author.")
+                        .tText(.meta)
+                }
             }
 
             if let currentEnrollment {
                 if isUnlocked {
-                    if !isCompleted {
+                    if isCompleted {
+                        HStack(spacing: Spacing.xs) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .tIcon(IconRole.badge)
+                                .foregroundStyle(Theme.accent)
+                            Text("Completed")
+                                .tText(.meta)
+                        }
+                    } else {
                         TButton("Mark as read", style: .secondary) {
                             markRead(in: currentEnrollment)
                         }

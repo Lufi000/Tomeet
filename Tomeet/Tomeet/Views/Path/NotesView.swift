@@ -7,6 +7,8 @@ struct NotesView: View {
 
     @Environment(\.modelContext) private var context
     @Query private var books: [Book]
+    @Query private var highlights: [Highlight]
+    @Query private var reflections: [Reflection]
     @State private var groups: [NoteBookGroup] = []
     @State private var loadFailed = false
     @State private var showsImport = false
@@ -19,7 +21,13 @@ struct NotesView: View {
                     subtitle: "Your own words, grouped by book."
                 )
 
-                if groups.isEmpty {
+                if loadFailed {
+                    TEmptyState(
+                        illustration: "EmptyStateReading",
+                        title: "Couldn't load notes",
+                        message: "Try again in a moment."
+                    )
+                } else if groups.isEmpty {
                     TEmptyState(
                         illustration: "EmptyStateReading",
                         title: "No notes yet",
@@ -41,6 +49,8 @@ struct NotesView: View {
         }
         .task { load() }
         .onChange(of: books.count) { load() }
+        .onChange(of: highlights.count) { load() }
+        .onChange(of: reflections.count) { load() }
         .toolbar {
             Button("Import from WeChat") { showsImport = true }
         }

@@ -8,6 +8,8 @@ struct WeChatNoteImporterTests {
         #expect(WeChatNoteImporter.normalize("  \n ") == nil)
         #expect(WeChatNoteImporter.normalize("  第一句\n\n\n第二句  ") == "第一句\n\n第二句")
         #expect(WeChatNoteImporter.normalize("a\r\nb\rc") == "a\nb\nc")
+        #expect(WeChatNoteImporter.normalize("a\u{2028}b\u{2029}c\u{000B}d\u{000C}e") == "a\nb\nc\nd\ne")
+        #expect(WeChatNoteImporter.normalize("a\u{2029}\u{2029}b") == "a\n\nb")
     }
 
     @Test func targetsPutPathBooksFirstAndDeDuplicateMatchedLibraryBooks() {
