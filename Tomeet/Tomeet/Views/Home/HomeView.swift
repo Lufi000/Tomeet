@@ -4,6 +4,8 @@ import SwiftData
 struct HomeView: View {
     /// 进「库」的入口回调 —— 顶栏那颗 ☰（原来靠底部标签栏）。
     let onOpenLibrary: () -> Void
+    /// 头像进 AI 设置。
+    let onOpenSettings: () -> Void
 
     @Query private var books: [Book]
     @Environment(BookOpening.self) private var bookOpening
@@ -103,11 +105,14 @@ struct HomeView: View {
                     .foregroundStyle(Theme.ink)
                     .allowsHitTesting(false)
                 Spacer()
-                Circle()
-                    .fill(LinearGradient(colors: [Theme.sendEnabled, Theme.accent],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 44, height: 44)
-                    .allowsHitTesting(false)
+                Button(action: onOpenSettings) {
+                    Circle()
+                        .fill(LinearGradient(colors: [Theme.sendEnabled, Theme.accent],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("AI settings")
                 // 进书架的入口。Paper 的做法：顶栏最右一个 ☰，没有底部标签栏。
                 Button(action: onOpenLibrary) {
                     Image(systemName: "line.3.horizontal")

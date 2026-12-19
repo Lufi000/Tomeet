@@ -340,6 +340,12 @@ final class ReaderViewModel {
     // MARK: - 内部
 
     private func install(document: BookDocument, pages: [PaginatedChapter]) {
+        // 预置书库里没有导入时的页数；第一次打开时顺手用正文长度补上，
+        // 成长尺子才能按真实厚度而不是默认 1.8cm 摆书脊。
+        if book.pageCount == nil {
+            book.pageCount = max(1, document.totalCharacters / 1_800)
+            try? book.modelContext?.save()
+        }
         let pageMap = ReaderPageMap(chapterPages: pages)
         let session = ReaderSession(document: document, pageMap: pageMap)
         self.session = session

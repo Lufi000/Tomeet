@@ -4,16 +4,35 @@ struct RootView: View {
     @Environment(AudioPlayerService.self) private var audioPlayer
     @State private var showLibrary = false
     @State private var showNowPlaying = false
+    @State private var showSettings = false
     @State private var bookOpening = BookOpening()
 
     var body: some View {
-        // **没有底部标签栏**（Paper 的交互）：App 只有首页一屏，
-        // 书架从顶部 ☰ 从底部升起。
-        HomeView(onOpenLibrary: { showLibrary = true })
-        // 打开一本书的动效要盖住整个界面，所以呈现层挂在最外层。
-        // Home / Library 通过这个环境值发起打开。
+        // 五件事各占一个标签：读（Home）、找下一本（Discover）、
+        // 跟一条策划好的序列读（Paths）、看积累（Growth）、写下来（Journal）。
+        // 书架仍是顶栏 ☰ 升起的 sheet。
+        TabView {
+            HomeView(
+                onOpenLibrary: { showLibrary = true },
+                onOpenSettings: { showSettings = true }
+            )
+            .tabItem { Label("Home", systemImage: "book.closed.fill") }
+
+            DiscoverView()
+                .tabItem { Label("Discover", systemImage: "sparkles") }
+
+            PathView()
+                .tabItem { Label("Paths", systemImage: "map") }
+
+            GrowthView()
+                .tabItem { Label("Growth", systemImage: "leaf.fill") }
+
+            JournalView()
+                .tabItem { Label("Journal", systemImage: "square.and.pencil") }
+        }
+        // 打开一本书的动效要盖住整个界面（包括标签栏），所以呈现层挂在最外层。
         .environment(bookOpening)
-        // 听书迷你条：safeAreaInset 钉在底部
+        // 听书迷你条：safeAreaInset 钉在标签栏上方
         .safeAreaInset(edge: .bottom, spacing: 0) {
             NowPlayingBar(onExpand: { showNowPlaying = true })
         }
@@ -21,6 +40,9 @@ struct RootView: View {
         .sheet(isPresented: $showLibrary) {
             LibraryView()
                 .environment(bookOpening)
+        }
+        .sheet(isPresented: $showSettings) {
+            ProviderSettingsView()
         }
         .animation(.easeInOut(duration: 0.25), value: audioPlayer.isNowPlayingBarVisible)
         .fullScreenCover(isPresented: $showNowPlaying) {
@@ -51,5 +73,4 @@ struct RootView: View {
             }
         }
     }
-
 }

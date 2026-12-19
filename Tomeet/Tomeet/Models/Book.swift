@@ -33,6 +33,10 @@ final class Book {
     /// bundle 内音频文件名（相对书源目录，如 "jiangshu.mp3"）；nil = 不可听。
     var audioFileName: String?
 
+    /// 估算页数（`plainText.count / 1800`）。成长尺子按它算书脊厚度；
+    /// nil = 还没解析过正文，厚度按默认值 1.8cm 计。
+    var pageCount: Int?
+
     /// 上次听到第几秒；nil = 没听过。
     var listenPosition: Double?
 
@@ -57,6 +61,7 @@ final class Book {
         catalogID: String? = nil,
         summary: String? = nil,
         audioFileName: String? = nil,
+        pageCount: Int? = nil,
         listenPosition: Double? = nil,
         audioAlignmentFileName: String? = nil
     ) {
@@ -77,6 +82,7 @@ final class Book {
         self.catalogID = catalogID
         self.summary = summary
         self.audioFileName = audioFileName
+        self.pageCount = pageCount
         self.listenPosition = listenPosition
         self.audioAlignmentFileName = audioAlignmentFileName
     }

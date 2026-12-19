@@ -350,6 +350,14 @@ struct ReaderView: View {
                 on: Date(),
                 to: modelContext
             )
+            try ReadingRecord.add(
+                readSeconds: totals.readSeconds,
+                listenSeconds: totals.listenSeconds,
+                bookID: book.id,
+                bookTitle: book.title,
+                on: Date(),
+                to: modelContext
+            )
             readingTracker.reset()
         } catch {
             // 写入失败保留 pending，下个周期重试

@@ -210,6 +210,16 @@ final class AudioPlayerService {
                 on: Date(),
                 to: modelContext
             )
+            if let book = currentBook {
+                try ReadingRecord.add(
+                    readSeconds: totals.readSeconds,
+                    listenSeconds: totals.listenSeconds,
+                    bookID: book.id,
+                    bookTitle: book.title,
+                    on: Date(),
+                    to: modelContext
+                )
+            }
             readingTracker.reset()
         } catch {
             logger.error("failed to flush listening time: \(error.localizedDescription)")

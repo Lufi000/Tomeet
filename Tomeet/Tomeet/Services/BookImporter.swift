@@ -8,6 +8,14 @@ enum BookImporter {
     struct Metadata: Sendable {
         let title: String
         let author: String
+        /// 估算页数：纯文本字符数 / 1800。成长尺子按它算书脊厚度。
+        let pageCount: Int?
+
+        init(title: String, author: String, pageCount: Int? = nil) {
+            self.title = title
+            self.author = author
+            self.pageCount = pageCount
+        }
     }
 
     enum ImportError: LocalizedError {
@@ -95,6 +103,7 @@ enum BookImporter {
             format: format
         )
         book.sourceFileName = sourceName
+        book.pageCount = metadata.pageCount
         book.isDownloaded = true
         book.isNew = true
 
@@ -194,7 +203,8 @@ enum BookImporter {
                     let document = try EPUBParser.parseBook(at: bookDir)
                     return Metadata(
                         title: document.title,
-                        author: document.author ?? ""
+                        author: document.author ?? "",
+                        pageCount: max(1, document.totalCharacters / 1_800)
                     )
                 } catch {
                     try? FileManager.default.removeItem(at: bookDir)
@@ -205,18 +215,19 @@ enum BookImporter {
                 return await MainActor.run {
                     guard let pdf = PDFDocument(url: originalURL) else {
                         try? FileManager.default.removeItem(at: bookDir)
-                        return Metadata(title: fallbackTitle, author: "")
+                        return Metadata(title: fallbackTitle, author: "", pageCount: nil)
                     }
                     let title = pdf.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String
                     let author = pdf.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String
                     return Metadata(
                         title: title ?? fallbackTitle,
-                        author: author ?? ""
+                        author: author ?? "",
+                        pageCount: nil
                     )
                 }
 
             case .mobi, .audiobook:
-                return Metadata(title: fallbackTitle, author: "")
+                return Metadata(title: fallbackTitle, author: "", pageCount: nil)
             }
         }.value
     }
