@@ -135,6 +135,69 @@ struct NoteAggregatorTests {
         #expect(Set(filtered.map(\.id)) == Set(["path", "matched", "title"]))
     }
 
+    @Test func resolvingPathKeysMergesLibraryHighlightWithPathReflection() {
+        let book = Book(title: "Book 1", author: "Author", format: .epub)
+        let highlight = Highlight(
+            bookID: book.id,
+            chapterIndex: 0,
+            charOffset: 0,
+            length: 5,
+            text: "quote",
+            createdAt: Date(timeIntervalSince1970: 1_000)
+        )
+        let reflection = Reflection(
+            date: Date(timeIntervalSince1970: 2_000),
+            bookID: book.id,
+            bookTitle: book.title,
+            rating: nil,
+            note: "thought",
+            pathBookKey: "book-1"
+        )
+        let entries = NoteAggregator.entries(
+            highlights: [highlight],
+            reflections: [reflection],
+            books: [book]
+        )
+
+        let resolved = NoteAggregator.resolvingPathKeys(
+            entries,
+            paths: [PathFixture.path(bookCount: 2)],
+            books: [book]
+        )
+        let groups = NoteAggregator.groupedByBook(resolved)
+
+        #expect(resolved.allSatisfy { $0.pathBookKey == "book-1" })
+        #expect(groups.count == 1)
+        #expect(groups[0].entries.count == 2)
+        #expect(Set(groups[0].entries.map(\.source)) == Set([.highlight, .reflection]))
+    }
+
+    @Test func resolvingPathKeysLeavesUnrelatedBooksUnchanged() {
+        let unmatched = Book(title: "Unrelated", author: "Someone", format: .epub)
+        let entries = NoteAggregator.entries(
+            highlights: [],
+            reflections: [
+                Reflection(
+                    date: .now,
+                    bookID: unmatched.id,
+                    bookTitle: unmatched.title,
+                    rating: nil,
+                    note: "not in a path"
+                )
+            ],
+            books: [unmatched]
+        )
+
+        let resolved = NoteAggregator.resolvingPathKeys(
+            entries,
+            paths: [PathFixture.path(bookCount: 2)],
+            books: [unmatched]
+        )
+
+        #expect(resolved == entries)
+        #expect(resolved[0].pathBookKey == nil)
+    }
+
     @Test func repositoryReturnsNotesNewestFirst() throws {
         let context = try makeContext()
         let book = Book(title: "Money", author: "Morgan", format: .epub)

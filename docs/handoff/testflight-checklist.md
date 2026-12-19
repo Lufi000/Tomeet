@@ -24,3 +24,5 @@
 - No accounts: reinstalling loses notes and enrollment.
 - WeChat Reading has no public API; notes are pasted manually.
 - Only the Finance path is signed off; other directions are placeholders in the catalog structure.
+- Enrollments pin `pathVersion`, but screens currently render the bundled catalog version. Before publishing a new path version, either bundle prior definitions and resolve by `enrolled.pathVersion`, or show an explicit “this path has a new version” state — otherwise in-progress users see swapped content and stale `completedBookKeys`.
+- Imported WeChat notes for a book the user has not added to the library can't be linked to a path book; they appear under All notes only.

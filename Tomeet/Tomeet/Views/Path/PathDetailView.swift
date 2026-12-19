@@ -22,7 +22,8 @@ struct PathDetailView: View {
     }
 
     private var completedBookCount: Int {
-        currentEnrollment?.completedBookKeys.count ?? 0
+        let pathKeys = Set(path.books.map(\.key))
+        return pathKeys.intersection(currentEnrollment?.completedBookKeys ?? []).count
     }
 
     var body: some View {

@@ -37,7 +37,11 @@ enum NoteAggregator {
         reflections: [Reflection],
         books: [Book]
     ) -> [NoteEntry] {
-        let titles = Dictionary(uniqueKeysWithValues: books.map { ($0.id, $0.title) })
+        // 循环写入：重复的 `Book.id` 不会像 `uniqueKeysWithValues:` 那样崩。
+        var titles: [UUID: String] = [:]
+        for book in books {
+            titles[book.id] = book.title
+        }
         let highlightEntries = highlights.map { highlight in
             NoteEntry(
                 id: "highlight-\(highlight.id.uuidString)",
@@ -65,6 +69,37 @@ enum NoteAggregator {
                 )
             }
         return (highlightEntries + reflectionEntries).sorted { $0.date > $1.date }
+    }
+
+    /// 把能匹配到路径书的条目补上 `pathBookKey`，让高亮、Journal 想法和外来的微信笔记落到同一组。
+    static func resolvingPathKeys(
+        _ entries: [NoteEntry],
+        paths: [PathDefinition],
+        books: [Book]
+    ) -> [NoteEntry] {
+        var keysByBookID: [UUID: String] = [:]
+        for path in paths {
+            for definition in path.books {
+                if let book = PathBookMatcher.book(for: definition, in: books) {
+                    keysByBookID[book.id] = definition.key
+                }
+            }
+        }
+        return entries.map { entry in
+            guard entry.pathBookKey == nil, let key = keysByBookID[entry.bookID] else {
+                return entry
+            }
+            return NoteEntry(
+                id: entry.id,
+                bookID: entry.bookID,
+                bookTitle: entry.bookTitle,
+                pathBookKey: key,
+                date: entry.date,
+                source: entry.source,
+                quote: entry.quote,
+                thought: entry.thought
+            )
+        }
     }
 
     static func filter(_ entries: [NoteEntry], for path: PathDefinition, books: [Book]) -> [NoteEntry] {
