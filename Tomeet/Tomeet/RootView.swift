@@ -8,8 +8,9 @@ struct RootView: View {
     @State private var bookOpening = BookOpening()
 
     var body: some View {
-        // 四件事各占一个标签：读（Home）、找下一本（Discover）、
-        // 看积累（Growth）、写下来（Journal）。书架仍是顶栏 ☰ 升起的 sheet。
+        // 五件事各占一个标签：读（Home）、找下一本（Discover）、
+        // 跟一条策划好的序列读（Paths）、看积累（Growth）、写下来（Journal）。
+        // 书架仍是顶栏 ☰ 升起的 sheet。
         TabView {
             HomeView(
                 onOpenLibrary: { showLibrary = true },
@@ -19,6 +20,9 @@ struct RootView: View {
 
             DiscoverView()
                 .tabItem { Label("Discover", systemImage: "sparkles") }
+
+            PathView()
+                .tabItem { Label("Paths", systemImage: "map") }
 
             GrowthView()
                 .tabItem { Label("Growth", systemImage: "leaf.fill") }
