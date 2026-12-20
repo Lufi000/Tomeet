@@ -28,11 +28,19 @@ struct TextPage: Sendable {
     let characterRange: NSRange
     /// 章首页顶部的章标题；非首页为 nil。
     let header: PageHeader?
+    /// 本页正文/装饰标题已经显示了章标题时，顶栏不再重复显示同一标题。
+    let displaysChapterTitle: Bool
 
-    init(text: NSAttributedString, characterRange: NSRange, header: PageHeader? = nil) {
+    init(
+        text: NSAttributedString,
+        characterRange: NSRange,
+        header: PageHeader? = nil,
+        displaysChapterTitle: Bool = false
+    ) {
         self.text = text
         self.characterRange = characterRange
         self.header = header
+        self.displaysChapterTitle = displaysChapterTitle
     }
 }
 
@@ -216,6 +224,10 @@ enum ChapterPager {
             height: max(1, context.pageSize.height - insets.top - insets.bottom)
         )
         let header = chapterHeader(chapter: chapter, language: language, context: context)
+        let bodyStartsWithTitle = startsWithItsOwnTitle(
+            chapter: chapter,
+            title: chapter.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
 
         var pages: [TextPage] = []
         var nextCharacter = 0
@@ -250,7 +262,12 @@ enum ChapterPager {
                 startsMidParagraph: characterRange.location > 0
                     && text.character(at: characterRange.location - 1) != Self.newline
             )
-            pages.append(TextPage(text: pageAttributed, characterRange: characterRange, header: pageHeader))
+            pages.append(TextPage(
+                text: pageAttributed,
+                characterRange: characterRange,
+                header: pageHeader,
+                displaysChapterTitle: isFirstPage && (pageHeader != nil || bodyStartsWithTitle)
+            ))
             nextCharacter = characterRange.location + characterRange.length
         }
         return pages
@@ -311,14 +328,14 @@ enum ChapterPager {
     static let quoteTextIndent: CGFloat = 28
     /// 引文竖线距正文左边距的偏移（竖线画在缩进槽的左端）。
     static let quoteRuleInset: CGFloat = 12
-    /// 引文竖线宽度。
-    static let quoteRuleWidth: CGFloat = 2
+    /// 引文竖线宽度。比正文笔画更醒目，用来把整块引文与正文分开。
+    static let quoteRuleWidth: CGFloat = 3
     /// 引文竖线颜色相对正文墨色的透明度。
-    static let quoteRuleOpacity: CGFloat = 0.4
+    static let quoteRuleOpacity: CGFloat = 0.7
     /// 引文字号相对正文小多少 pt。
     private static let quoteFontSizeDelta: CGFloat = 1
-    /// 引文墨色透明度（弱一档）。
-    static let quoteInkOpacity: CGFloat = 0.75
+    /// 引文墨色透明度（弱一档，但仍满足正文对比度 ≥ 4.5:1）。
+    static let quoteInkOpacity: CGFloat = 0.65
 
     /// 章标题字号相对正文字号的倍数。跟正文同源派生，用户改字号时标题跟着变。
     private static let chapterTitleScale: CGFloat = 1.5
@@ -374,19 +391,38 @@ enum ChapterPager {
         )
     }
 
-    /// 章首第一个块就是本章标题时不再另排标题 —— 否则同一行字出现两次。
+    /// 章首正文已经重复写了本章标题时，不再另排装饰性大标题 —— 否则同一行字出现两次。
     ///
     /// 真目录拿不到时，解析器会拿章内首个 heading 当目录标题的回退，这类书很常见。
+    /// 有些书把章节名放在普通 `<p>`/`<div>` 里而不是 `<h1>`，所以首块不必是 heading；
     /// 目录标题常带年份/卷次（「3 我的低谷（1979—1982年）」）而章内 h1 只写主标题，
-    /// 所以互相包含也算同一行；但要够长才比，避免「1」这种短标题误判。
+    /// 所以标题块互相包含也算同一行；但要够长才比，避免「1」这种短标题误判。
+    ///
+    /// 只隐藏 `PageHeader`，**不动正文块** —— 标题文字仍留在 `Chapter.plainText` 里，
+    /// 高亮/书签/阅读位置的字符偏移一个都不变。
     private static nonisolated func startsWithItsOwnTitle(chapter: Chapter, title: String) -> Bool {
-        guard case let .heading(_, runs) = chapter.blocks.first else { return false }
-        let headingText = runs.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !headingText.isEmpty else { return false }
-        if headingText == title { return true }
-        let shorter = headingText.count <= title.count ? headingText : title
-        let longer = headingText.count <= title.count ? title : headingText
+        let normalizedTitle = normalizeTitle(title)
+        guard !normalizedTitle.isEmpty,
+              let first = chapter.blocks.first(where: {
+                  !$0.isImage && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              })
+        else { return false }
+        let blockText = normalizeTitle(first.text)
+        guard !blockText.isEmpty else { return false }
+        if blockText == normalizedTitle { return true }
+        guard case .heading = first else { return false }
+        let shorter = blockText.count <= normalizedTitle.count ? blockText : normalizedTitle
+        let longer = blockText.count <= normalizedTitle.count ? normalizedTitle : blockText
         return shorter.count >= 4 && longer.contains(shorter)
+    }
+
+    /// 标题比对前折叠空白并忽略大小写，避免「第一章　复杂性是什么」与
+    /// 「第一章 复杂性是什么」这种排版差异让去重失效。
+    private static nonisolated func normalizeTitle(_ text: String) -> String {
+        text.lowercased().unicodeScalars
+            .filter { !CharacterSet.whitespacesAndNewlines.contains($0) }
+            .map(String.init)
+            .joined()
     }
 
     // MARK: - 排版文本
@@ -603,6 +639,12 @@ enum ChapterPager {
                 attributes[.baselineOffset] = noteFont.pointSize * 0.45
                 attributes[.tomeetNoteref] = noteID
                 attributes[.tomeetThemeRole] = ThemeTextRole.accent.rawValue as NSString
+            } else if run.isSuperscript {
+                // 没有可点击锚点的 `<sup>`：照着上标排，但不挂脚注属性、不上强调色。
+                attributes[.font] = noteFont
+                attributes[.foregroundColor] = color
+                attributes[.baselineOffset] = noteFont.pointSize * 0.45
+                attributes[.tomeetThemeRole] = role.rawValue as NSString
             } else {
                 attributes[.font] = emphasized(font, run.emphasis, isCJK: isCJK)
                 attributes[.foregroundColor] = color

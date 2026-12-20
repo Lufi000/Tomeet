@@ -10,6 +10,12 @@ struct AIChatViewModelTests {
         }
     }
 
+    private struct HTTPFailingChatService: ChatService {
+        func replyStream(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<String, Error> {
+            AsyncThrowingStream { $0.finish(throwing: ChatServiceError.http(statusCode: 401)) }
+        }
+    }
+
     private func makeViewModel(book: Book? = nil) -> AIChatViewModel {
         AIChatViewModel(chatService: MockChatService(chunkDelay: .zero), selectedBook: book)
     }
@@ -22,6 +28,14 @@ struct AIChatViewModelTests {
         #expect(viewModel.messages.last?.role == .assistant)
         #expect(viewModel.messages.last?.text.isEmpty == false)
         #expect(!viewModel.isResponding)
+    }
+
+    @Test func sendSurfacesHTTPStatusFromService() async {
+        let viewModel = AIChatViewModel(chatService: HTTPFailingChatService())
+
+        await viewModel.send("你好")
+
+        #expect(viewModel.messages.last?.text.contains("401") == true)
     }
 
     @Test func sendAppendsUserMessageAndAssistantReply() async {

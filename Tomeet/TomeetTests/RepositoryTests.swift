@@ -173,4 +173,68 @@ struct ProviderEndpointTests {
             == "https://api.example.com/v1/chat/completions")
         #expect(OpenAICompatibleChatService.endpoint(from: "   ") == nil)
     }
+
+    @Test func requestTargetsUserEndpointModelAndOptionalKey() throws {
+        let service = OpenAICompatibleChatService(
+            baseURL: "https://api.example.com/v1/",
+            model: "user-model",
+            apiKey: "sk-user",
+            systemPrompt: "system"
+        )
+        let withKey = try service.buildRequest(messages: [ChatMessage(role: .user, text: "hi")])
+        #expect(withKey.url?.absoluteString == "https://api.example.com/v1/chat/completions")
+        #expect(withKey.value(forHTTPHeaderField: "Authorization") == "Bearer sk-user")
+        let bodyData = try #require(withKey.httpBody)
+        let body = try #require(
+            JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
+        )
+        #expect(body["model"] as? String == "user-model")
+        let apiMessages = try #require(body["messages"] as? [[String: String]])
+        #expect(apiMessages.first?["content"] == "system")
+        #expect(apiMessages.last?["content"] == "hi")
+
+        let keyless = OpenAICompatibleChatService(
+            baseURL: "https://api.example.com/v1",
+            model: "user-model",
+            apiKey: "",
+            systemPrompt: "system"
+        )
+        let withoutKey = try keyless.buildRequest(messages: [])
+        #expect(withoutKey.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+}
+
+@Suite("Provider chat service")
+@MainActor
+struct ProviderChatServiceTests {
+    private final class FakeSecrets: SecretStoring {
+        var values: [String: String] = [:]
+        func setSecret(_ secret: String, account: String) throws { values[account] = secret }
+        func secret(account: String) throws -> String? { values[account] }
+        func deleteSecret(account: String) throws { values[account] = nil }
+    }
+
+    @Test func selectedProviderWithoutKeyStillUsesUserEndpoint() throws {
+        let container = try ModelContainerFactory.make(isStoredInMemoryOnly: true)
+        let config = LLMProviderConfig(
+            id: UUID(),
+            name: "Local",
+            kind: .openAICompatible,
+            baseURL: "http://localhost:11434/v1",
+            model: "llama3",
+            keychainAccount: "provider-keyless"
+        )
+        try ProviderRepository(context: container.mainContext).saveProvider(config)
+
+        let previous = ProviderSelection.selectedID()
+        ProviderSelection.setSelected(config.id)
+        defer { ProviderSelection.setSelected(previous) }
+
+        let service = ProviderChatService.resolve(
+            context: container.mainContext,
+            book: nil,
+            secrets: FakeSecrets()
+        )
+        #expect(service is OpenAICompatibleChatService)
+    }
 }

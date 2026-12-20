@@ -1,7 +1,7 @@
 import Foundation
 
 /// 用户自带 provider 的实现：OpenAI 兼容的 `/chat/completions`，SSE 流式。
-/// key 只在请求头里出现，不写日志、不落盘。
+/// key 可空（不需要鉴权的本地端点）；非空时只出现在请求头里，不写日志、不落盘。
 struct OpenAICompatibleChatService: ChatService {
     let baseURL: String
     let model: String
@@ -50,7 +50,7 @@ struct OpenAICompatibleChatService: ChatService {
         }
     }
 
-    private func buildRequest(messages: [ChatMessage]) throws -> URLRequest {
+    func buildRequest(messages: [ChatMessage]) throws -> URLRequest {
         guard let endpoint = Self.endpoint(from: baseURL) else {
             throw URLError(.badURL)
         }
@@ -73,7 +73,9 @@ struct OpenAICompatibleChatService: ChatService {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        if !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }

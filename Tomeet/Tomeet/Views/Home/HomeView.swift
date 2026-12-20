@@ -221,10 +221,15 @@ struct HomeView: View {
     /// 会直接打开在读第一本书的阅读器。
     private func openReaderForSnapshotIfRequested() {
         #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("--ui-snapshot-reader"),
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("--ui-snapshot-reader"),
               let first = carouselBooks.first else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
+            // 仅供录屏验证：`--ui-snapshot-resume` 给书塞一个靠后的存档位置，验入场「快速翻到当前页」。
+            if args.contains("--ui-snapshot-resume") {
+                first.currentLocation = ReaderLocation(chapterIndex: 999, charOffset: 3000).encoded
+            }
             openBook(first)
         }
         #endif

@@ -19,11 +19,15 @@ struct InlineRun: Sendable, Equatable {
     /// 角标文字就是 `text` 本身（原文自带的编号），所以标脚注**不改变字符长度**，
     /// 高亮/阅读位置的偏移不会因此漂移。
     var noteID: String?
+    /// 纯排版上标：源文档的 `<sup>` 没带可点击锚点时仍要缩小抬升显示，
+    /// 但不能当成可跳转脚注。与 `noteID` 一样不改变字符长度。
+    var isSuperscript: Bool
 
-    init(_ text: String, emphasis: Emphasis = .none, noteID: String? = nil) {
+    init(_ text: String, emphasis: Emphasis = .none, noteID: String? = nil, isSuperscript: Bool = false) {
         self.text = text
         self.emphasis = emphasis
         self.noteID = noteID
+        self.isSuperscript = isSuperscript
     }
 }
 
@@ -179,5 +183,25 @@ struct BookDocument: Sendable {
         let length = chapters[chapter].textLength
         let offset = min(max(Int(target) - chapterStarts[chapter], 0), length)
         return ReaderLocation(chapterIndex: chapter, charOffset: offset)
+    }
+
+    /// 锚点所在块的正文（脚注注文）。找不到锚点或块时返回 nil。
+    ///
+    /// 锚点表沿用 canonical 字符坐标：先定位锚点落在哪一块，再取整块纯文本。
+    func noteText(for anchorID: String) -> String? {
+        guard let location = anchors[anchorID],
+              chapters.indices.contains(location.chapterIndex)
+        else { return nil }
+        let chapter = chapters[location.chapterIndex]
+        var blockStart = 0
+        for block in chapter.blocks {
+            let blockLength = block.length
+            if location.charOffset >= blockStart && location.charOffset <= blockStart + blockLength {
+                let text = block.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { return text }
+            }
+            blockStart += blockLength + 1
+        }
+        return nil
     }
 }

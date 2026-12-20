@@ -74,6 +74,18 @@ struct ReaderViewModelTests {
     }
 
     @MainActor
+    @Test func reportsWhetherLocationWasRestored() throws {
+        let saved = Book(title: "VM Sample", author: "A", format: .epub)
+        saved.currentLocation = ReaderLocation(chapterIndex: 0, charOffset: 0).encoded
+        let (restored, _) = try makeFixtureViewModel(book: saved)
+        #expect(restored.hasRestoredLocation, "带存档位置进入阅读，应标记为恢复阅读")
+
+        let fresh = Book(title: "VM Sample", author: "A", format: .epub)
+        let (opened, _) = try makeFixtureViewModel(book: fresh)
+        #expect(!opened.hasRestoredLocation, "没有存档位置时不是恢复阅读，不应播入场翻页")
+    }
+
+    @MainActor
     @Test func missingSourceFailsWithMessage() async {
         let book = Book(title: "No Source", author: "A", format: .epub)
         book.sourceFileName = "nonexistent"

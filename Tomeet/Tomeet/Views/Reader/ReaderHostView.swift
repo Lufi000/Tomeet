@@ -1,47 +1,48 @@
 import SwiftUI
 import UIKit
 
-/// UIPageViewController .pageCurl 翻页桥。
+/// 单页卷页翻页宿主：ReaderPagerController（Metal 卷页）+ Coordinator（状态/页面缓存/快照）。
 struct ReaderHostView: UIViewControllerRepresentable {
     let viewModel: ReaderViewModel
     var onToggleChrome: (() -> Void)?
+    var onTranslate: ((String) -> Void)?
+    /// 点击脚注角标：返回 true 表示已处理（例如弹注文面板），false 则退回跳转锚点。
+    var onNote: ((String) -> Bool)?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(viewModel: viewModel, onToggleChrome: onToggleChrome)
-    }
-
-    func makeUIViewController(context: Context) -> UIPageViewController {
-        let pageViewController = UIPageViewController(
-            transitionStyle: .pageCurl,
-            navigationOrientation: .horizontal,
-            options: [.spineLocation: NSNumber(value: UIPageViewController.SpineLocation.min.rawValue)]
+        Coordinator(
+            viewModel: viewModel,
+            onToggleChrome: onToggleChrome,
+            onTranslate: onTranslate,
+            onNote: onNote
         )
-        pageViewController.dataSource = context.coordinator
-        pageViewController.delegate = context.coordinator
-        pageViewController.isDoubleSided = false
-        context.coordinator.pageViewController = pageViewController
-
-        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
-        tap.delegate = context.coordinator
-        tap.cancelsTouchesInView = false
-        pageViewController.view.addGestureRecognizer(tap)
-
-        return pageViewController
     }
 
-    func updateUIViewController(_ pageViewController: UIPageViewController, context: Context) {
+    func makeUIViewController(context: Context) -> ReaderPagerController {
+        let pager = ReaderPagerController()
+        pager.delegate = context.coordinator
+        context.coordinator.pager = pager
+        return pager
+    }
+
+    func updateUIViewController(_ pager: ReaderPagerController, context: Context) {
         context.coordinator.viewModel = viewModel
+        context.coordinator.onToggleChrome = onToggleChrome
+        context.coordinator.onTranslate = onTranslate
+        context.coordinator.onNote = onNote
         context.coordinator.applyThemeIfNeeded()
-        context.coordinator.reconcile(pageViewController)
+        context.coordinator.reconcile(pager)
     }
 
     // MARK: - Coordinator
 
     @MainActor
-    final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject, ReaderPagerDelegate {
         var viewModel: ReaderViewModel
         var onToggleChrome: (() -> Void)?
-        weak var pageViewController: UIPageViewController?
+        var onTranslate: ((String) -> Void)?
+        var onNote: ((String) -> Bool)?
+        weak var pager: ReaderPagerController?
         private var pages: [Int: UIViewController] = [:]
         private var shownGlobalIndex: Int?
         private var appliedTheme: ReaderTheme?
@@ -49,10 +50,19 @@ struct ReaderHostView: UIViewControllerRepresentable {
         private var cachedSessionID: ObjectIdentifier?
         /// 上次渲染时的高亮指纹，用于判断缓存页是否需要重画。
         private var appliedHighlightSignature = ""
+        /// 入场快速翻页只播一次（每次打开阅读器是一个新的 Coordinator）。
+        private var hasPlayedEntrance = false
 
-        init(viewModel: ReaderViewModel, onToggleChrome: (() -> Void)? = nil) {
+        init(
+            viewModel: ReaderViewModel,
+            onToggleChrome: (() -> Void)? = nil,
+            onTranslate: ((String) -> Void)? = nil,
+            onNote: ((String) -> Bool)? = nil
+        ) {
             self.viewModel = viewModel
             self.onToggleChrome = onToggleChrome
+            self.onTranslate = onTranslate
+            self.onNote = onNote
         }
 
         func applyThemeIfNeeded() {
@@ -62,9 +72,11 @@ struct ReaderHostView: UIViewControllerRepresentable {
             for case let pageVC as ReaderPageVC in pages.values {
                 pageVC.apply(theme: theme)
             }
+            pager?.paperColor = UIColor(theme.backgroundColor).curlRGBA()
+            pager?.invalidateTextures()
         }
 
-        func reconcile(_ pageViewController: UIPageViewController) {
+        func reconcile(_ pager: ReaderPagerController) {
             if let session = viewModel.session {
                 let id = ObjectIdentifier(session)
                 if id != cachedSessionID {
@@ -72,6 +84,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
                     pages.removeAll()
                     shownGlobalIndex = nil
                     appliedTheme = nil
+                    pager.invalidateTextures()
                 }
             }
             // 高亮增删改色后，缓存页里的是旧底色 —— 整体作废重画。
@@ -80,29 +93,74 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 appliedHighlightSignature = signature
                 pages.removeAll()
                 shownGlobalIndex = nil
+                pager.invalidateTextures()
             }
             guard viewModel.phase == .ready else { return }
             let target = viewModel.currentGlobalIndex
             guard target >= 0, target < viewModel.totalPages else { return }
-            if shownGlobalIndex != target {
-                // 只在相邻翻页时播动画；跳转（脚注/目录/书签）直接就位，避免长距离卷页。
-                let animated = shownGlobalIndex.map { abs(target - $0) == 1 } ?? false
-                setPage(target, animated: animated)
+            if let shown = shownGlobalIndex {
+                if shown != target {
+                    // 只在相邻翻页时播卷页动画；跳转（脚注/目录/书签）直接就位，避免长距离卷页。
+                    let animated = abs(target - shown) == 1
+                    let direction: PageTurnDirection = target > shown ? .forward : .backward
+                    shownGlobalIndex = target
+                    if animated {
+                        pager.flip(from: shown, to: target, direction: direction)
+                    } else {
+                        pager.cancelActiveFlip()
+                        if let viewController = page(for: target) {
+                            pager.showPage(viewController, at: target)
+                        }
+                    }
+                }
+            } else {
                 shownGlobalIndex = target
+                if let viewController = page(for: target) {
+                    pager.showPage(viewController, at: target)
+                }
+                scheduleEntranceIfNeeded(on: pager, target: target)
+                runCurlSnapshotDemoIfNeeded(on: pager, startIndex: target)
             }
             trimCache(around: target)
         }
 
-        private func setPage(_ index: Int, animated: Bool) {
-            guard let pageViewController,
-                  let viewController = page(for: index)
+        /// 重新进入阅读（有存档位置）时：快速连翻几页，减速停在当前页。
+        private func scheduleEntranceIfNeeded(on pager: ReaderPagerController, target: Int) {
+            guard !hasPlayedEntrance else { return }
+            hasPlayedEntrance = true
+            guard viewModel.hasRestoredLocation,
+                  !UIAccessibility.isReduceMotionEnabled,
+                  let plan = EntranceRifflePlan.plan(target: target)
             else { return }
-            pageViewController.setViewControllers(
-                [viewController],
-                direction: .forward,
-                animated: animated,
-                completion: nil
-            )
+            pager.setPendingEntrance(plan)
+        }
+
+        /// 仅供录屏验证：`--ui-snapshot-curl` 就绪后自动向前翻三页，用来看卷页渲染。
+        private func runCurlSnapshotDemoIfNeeded(on pager: ReaderPagerController, startIndex: Int) {
+            #if DEBUG
+            guard ProcessInfo.processInfo.arguments.contains("--ui-snapshot-curl") else { return }
+            Task { @MainActor [weak self, weak pager] in
+                try? await Task.sleep(for: .seconds(3))
+                for _ in 0..<3 {
+                    guard let self, let pager else { return }
+                    let from = self.shownGlobalIndex ?? startIndex
+                    let to = from + 1
+                    guard to < self.viewModel.totalPages else { return }
+                    self.shownGlobalIndex = to
+                    self.viewModel.settle(globalIndex: to)
+                    pager.flip(from: from, to: to, direction: .forward)
+                    try? await Task.sleep(for: .seconds(1.6))
+                }
+                // 再往回翻一页，验证 backward 方向。
+                guard let self, let pager else { return }
+                let from = self.shownGlobalIndex ?? startIndex
+                let to = from - 1
+                guard to >= 0 else { return }
+                self.shownGlobalIndex = to
+                self.viewModel.settle(globalIndex: to)
+                pager.flip(from: from, to: to, direction: .backward)
+            }
+            #endif
         }
 
         private func page(for index: Int) -> UIViewController? {
@@ -117,6 +175,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
             pageVC.configure(text: text, highlights: viewModel.highlights(chapterIndex: chapterIndex))
             pageVC.onHighlight = { [weak self] chapterRange, selectedText, color in
                 self?.viewModel.addHighlight(range: chapterRange, color: color, text: selectedText)
+            }
+            pageVC.onTranslate = { [weak self] selectedText in
+                self?.onTranslate?(selectedText)
             }
             pages[index] = pageVC
             return pageVC
@@ -136,61 +197,51 @@ struct ReaderHostView: UIViewControllerRepresentable {
             }
         }
 
-        // MARK: - 点击
+        // MARK: - ReaderPagerDelegate
+
+        func pager(_ pager: ReaderPagerController, pageFor index: Int) -> UIViewController? {
+            page(for: index)
+        }
+
+        func pager(
+            _ pager: ReaderPagerController,
+            snapshotImageFor index: Int,
+            size: CGSize,
+            scale: CGFloat
+        ) -> UIImage? {
+            guard let pageVC = page(for: index) as? ReaderPageVC else { return nil }
+            let rect = CGRect(origin: .zero, size: size)
+            if pageVC.view.bounds.size != size {
+                pageVC.view.frame = rect
+            }
+            pageVC.view.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = scale
+            format.opaque = true
+            // 统一用标准 RGB 8-bit：宽色域/扩展范围位图 MTKTextureLoader 会拒绝。
+            format.preferredRange = .standard
+            let renderer = UIGraphicsImageRenderer(size: size, format: format)
+            return renderer.image { _ in
+                pageVC.view.drawHierarchy(in: rect, afterScreenUpdates: true)
+            }
+        }
+
+        /// 手势翻页落定：落点是真页面，再由 pager 换回可交互的 ReaderPageVC。
+        func pager(_ pager: ReaderPagerController, didSettleAt index: Int) {
+            shownGlobalIndex = index
+            viewModel.settle(globalIndex: index)
+            trimCache(around: index)
+        }
 
         /// 点脚注角标 → 跳到注释；点其他任何地方 → 切换悬浮菜单。
         /// 翻页**只**由滑动手势触发（此前左 30%/右 30% 点击会翻页，阅读时极易误触）。
-        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
-            if let pageVC = pageViewController?.viewControllers?.first as? ReaderPageVC,
-               let point = gesture.view.map({ pageVC.view.convert(gesture.location(in: $0), from: $0) }),
-               let noteID = pageVC.noterefID(at: point),
-               viewModel.jump(toAnchor: noteID) {
-                return
+        func pager(_ pager: ReaderPagerController, didTapPage page: UIViewController?, at point: CGPoint) {
+            if let pageVC = page as? ReaderPageVC,
+               let noteID = pageVC.noterefID(at: point) {
+                if onNote?(noteID) == true { return }
+                if viewModel.jump(toAnchor: noteID) { return }
             }
             onToggleChrome?()
-        }
-
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            // 点击等待滑动手势失败后再响应，确保翻页滑动优先。
-            otherGestureRecognizer is UIPanGestureRecognizer
-        }
-
-        // MARK: UIPageViewControllerDataSource
-
-        func pageViewController(
-            _ pageViewController: UIPageViewController,
-            viewControllerBefore viewController: UIViewController
-        ) -> UIViewController? {
-            guard let index = index(of: viewController) else { return nil }
-            return page(for: index - 1)
-        }
-
-        func pageViewController(
-            _ pageViewController: UIPageViewController,
-            viewControllerAfter viewController: UIViewController
-        ) -> UIViewController? {
-            guard let index = index(of: viewController) else { return nil }
-            return page(for: index + 1)
-        }
-
-        private func index(of viewController: UIViewController) -> Int? {
-            pages.first(where: { $0.value === viewController })?.key
-        }
-
-        // MARK: UIPageViewControllerDelegate
-
-        func pageViewController(
-            _ pageViewController: UIPageViewController,
-            didFinishAnimating finished: Bool,
-            previousViewControllers: [UIViewController],
-            transitionCompleted completed: Bool
-        ) {
-            guard completed,
-                  let current = pageViewController.viewControllers?.first,
-                  let index = index(of: current)
-            else { return }
-            shownGlobalIndex = index
-            viewModel.settle(globalIndex: index)
         }
     }
 
@@ -212,6 +263,8 @@ struct ReaderHostView: UIViewControllerRepresentable {
 
         /// 用户选了字并挑了一个高亮颜色。参数：**章内** canonical 区间、选中原文、颜色。
         var onHighlight: (@MainActor (NSRange, String, HighlightColor) -> Void)?
+        /// 用户点了「翻译」。参数：选中的词 / 短语原文。
+        var onTranslate: (@MainActor (String) -> Void)?
 
         /// 本页在所属章节 canonical 空间中的区间；选中的区域要加上这个偏移才是章内区间。
         private var pageRange = NSRange(location: 0, length: 0)
@@ -337,9 +390,109 @@ struct ReaderHostView: UIViewControllerRepresentable {
             return rects
         }
 
+        #if DEBUG
+        // MARK: 截图验证钩子（仅 DEBUG）
+
+        private var didRunSnapshotHook = false
+        private var snapshotEditMenuDelegate: SnapshotEditMenuDelegate?
+        private var snapshotEditMenuInteraction: UIEditMenuInteraction?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            runSnapshotHookIfNeeded()
+        }
+
+        private func runSnapshotHookIfNeeded() {
+            guard !didRunSnapshotHook else { return }
+            didRunSnapshotHook = true
+            let args = ProcessInfo.processInfo.arguments
+            let wantsMenu = args.contains("--ui-snapshot-selection-menu")
+            let wantsPalette = args.contains("--ui-snapshot-highlight-palette")
+            let wantsTranslate = args.contains("--ui-snapshot-translate")
+            guard wantsMenu || wantsPalette || wantsTranslate else { return }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2.5))
+                guard let self, let word = self.firstSelectableWord() else { return }
+                self.textView.becomeFirstResponder()
+                self.textView.selectedRange = word.range
+                if wantsTranslate {
+                    self.onTranslate?(word.text)
+                    self.clearSelection()
+                    return
+                }
+                let delegate = SnapshotEditMenuDelegate()
+                delegate.selectedRange = word.range
+                delegate.menuBuilder = { [weak self] range in
+                    guard let self else { return nil }
+                    if wantsPalette {
+                        let selected = (self.textView.text as NSString).substring(with: range)
+                        let chapterRange = NSRange(
+                            location: self.pageRange.location + range.location,
+                            length: range.length
+                        )
+                        let actions = self.highlightColorActions(selected: selected, chapterRange: chapterRange)
+                        return UIMenu(title: String(localized: "Highlight"), children: actions)
+                    }
+                    return self.textView(
+                        self.textView,
+                        editMenuForTextIn: range,
+                        suggestedActions: []
+                    )
+                }
+                delegate.targetRectBuilder = { [weak self] range in
+                    self?.textRect(for: range) ?? .null
+                }
+                self.snapshotEditMenuDelegate = delegate
+                let interaction = UIEditMenuInteraction(delegate: delegate)
+                self.textView.addInteraction(interaction)
+                self.snapshotEditMenuInteraction = interaction
+                let rect = self.textRect(for: word.range)
+                interaction.presentEditMenu(with: UIEditMenuConfiguration(
+                    identifier: nil,
+                    sourcePoint: CGPoint(x: rect.midX, y: rect.midY)
+                ))
+            }
+        }
+
+        private func firstSelectableWord() -> (range: NSRange, text: String)? {
+            let string = textView.text ?? ""
+            let ns = string as NSString
+            guard ns.length > 0,
+                  let regex = try? NSRegularExpression(pattern: "[A-Za-z]{4,12}")
+            else { return nil }
+            var fallback: (range: NSRange, text: String)?
+            for match in regex.matches(in: string, range: NSRange(location: 0, length: ns.length)) {
+                let word = ns.substring(with: match.range)
+                if word == word.uppercased() { continue }
+                if word.first?.isLowercase == true { return (match.range, word) }
+                if fallback == nil { fallback = (match.range, word) }
+            }
+            return fallback
+        }
+
+        private func textRect(for range: NSRange) -> CGRect {
+            let attributed = textView.attributedText ?? NSAttributedString(string: textView.text ?? "")
+            guard attributed.length > 0 else { return .null }
+            let storage = NSTextStorage(attributedString: attributed)
+            let manager = NSLayoutManager()
+            storage.addLayoutManager(manager)
+            let insets = textView.textContainerInset
+            let container = NSTextContainer(size: CGSize(
+                width: max(1, textView.bounds.width - insets.left - insets.right),
+                height: max(1, textView.bounds.height - insets.top - insets.bottom)
+            ))
+            container.lineFragmentPadding = 0
+            manager.addTextContainer(container)
+            manager.ensureLayout(for: container)
+            let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            return manager.boundingRect(forGlyphRange: glyphs, in: container)
+                .offsetBy(dx: insets.left, dy: insets.top)
+        }
+        #endif
+
         // MARK: 选字菜单
 
-        /// 长按选字后弹出的菜单：四色高亮 + 系统建议项（复制/查询…）。
+        /// 长按选字后弹出的菜单：一级只放「翻译」与「标记」；「标记」点开才展开颜色调色板。
         func textView(
             _ textView: UITextView,
             editMenuForTextIn range: NSRange,
@@ -347,22 +500,37 @@ struct ReaderHostView: UIViewControllerRepresentable {
         ) -> UIMenu? {
             guard range.length > 0 else { return nil }
             let selected = (textView.text as NSString).substring(with: range)
+            let selectedForTranslation = selected.trimmingCharacters(in: .whitespacesAndNewlines)
             let chapterRange = NSRange(
                 location: pageRange.location + range.location,
                 length: range.length
             )
-            let colorActions = HighlightColor.allCases.map { color in
+            let translateAction = UIAction(
+                title: String(localized: "Translate"),
+                image: UIImage(systemName: "translate")
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.clearSelection()
+                if !selectedForTranslation.isEmpty {
+                    self.onTranslate?(selectedForTranslation)
+                }
+            }
+            let colorActions = highlightColorActions(selected: selected, chapterRange: chapterRange)
+            let highlightMenu = UIMenu(
+                title: String(localized: "Highlight"),
+                image: UIImage(systemName: "highlighter"),
+                children: colorActions
+            )
+            return UIMenu(children: [translateAction, highlightMenu])
+        }
+
+        private func highlightColorActions(selected: String, chapterRange: NSRange) -> [UIAction] {
+            HighlightColor.allCases.map { color in
                 UIAction(title: color.displayName, image: Self.swatch(for: color)) { [weak self] _ in
                     self?.onHighlight?(chapterRange, selected, color)
                     self?.clearSelection()
                 }
             }
-            let highlightMenu = UIMenu(
-                title: "Highlight",
-                options: .displayInline,
-                children: colorActions
-            )
-            return UIMenu(children: [highlightMenu] + suggestedActions)
         }
 
         private func clearSelection() {
@@ -417,6 +585,12 @@ struct ReaderHostView: UIViewControllerRepresentable {
 
             let attributed = ChapterPager.applyingTheme(theme, to: resolveImages(in: text.text))
             textView.attributedText = applyHighlights(highlights, to: attributed, pageRange: text.characterRange)
+        }
+
+        /// 正在选字（有选区）时不触发翻页手势，把拖动交给选字手柄。
+        var hasActiveSelection: Bool {
+            loadViewIfNeeded()
+            return textView.selectedRange.length > 0
         }
 
         /// 把落在本页的高亮涂上底色。
@@ -476,7 +650,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
                   let range = textView.characterRange(at: point)
             else { return nil }
             let center = textView.offset(from: textView.beginningOfDocument, to: range.start)
-            for index in [center, center - 1, center + 1] where index >= 0 && index < text.length {
+            for offset in -2...2 {
+                let index = center + offset
+                guard index >= 0 && index < text.length else { continue }
                 if let id = text.attribute(.tomeetNoteref, at: index, effectiveRange: nil) as? String {
                     return id
                 }
@@ -485,6 +661,31 @@ struct ReaderHostView: UIViewControllerRepresentable {
         }
     }
 }
+
+#if DEBUG
+/// Presents the same edit-menu hierarchy through `UIEditMenuInteraction` for screenshot verification.
+@MainActor
+private final class SnapshotEditMenuDelegate: NSObject, UIEditMenuInteractionDelegate {
+    var selectedRange = NSRange(location: 0, length: 0)
+    var menuBuilder: ((NSRange) -> UIMenu?)?
+    var targetRectBuilder: ((NSRange) -> CGRect)?
+
+    func editMenuInteraction(
+        _ interaction: UIEditMenuInteraction,
+        menuFor configuration: UIEditMenuConfiguration,
+        suggestedActions: [UIMenuElement]
+    ) -> UIMenu? {
+        menuBuilder?(selectedRange)
+    }
+
+    func editMenuInteraction(
+        _ interaction: UIEditMenuInteraction,
+        targetRectFor configuration: UIEditMenuConfiguration
+    ) -> CGRect {
+        targetRectBuilder?(selectedRange) ?? .null
+    }
+}
+#endif
 
 /// 引文左侧竖线。一页上可能有零到多段引文，用一个视图一次画完，
 /// 不为一根线各建一个视图 —— 页视图是复用缓存的重对象。

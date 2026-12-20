@@ -17,6 +17,8 @@ struct ReaderView: View {
     @State private var showContents = false
     @State private var showThemes = false
     @State private var showListen = false
+    @State private var translationRequest: TranslationRequest?
+    @State private var noteSheet: NoteSheetItem?
 
     init(book: Book) {
         self.book = book
@@ -47,6 +49,15 @@ struct ReaderView: View {
                 settings.theme = theme
                 settings.autoNightTheme = false
                 try? modelContext.save()
+            }
+            // 仅供截图验证：`--ui-snapshot-target=ja` 写入记忆的目标语言；`--ui-snapshot-reset-target` 清掉。
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("--ui-snapshot-reset-target") {
+                UserDefaults.standard.removeObject(forKey: TranslationPreferences.targetLanguageKey)
+            }
+            if let arg = args.first(where: { $0.hasPrefix("--ui-snapshot-target=") }),
+               let language = TranslationLanguage(rawValue: String(arg.dropFirst("--ui-snapshot-target=".count))) {
+                TranslationPreferences.setTargetLanguage(language)
             }
             #endif
             viewModel.modelContext = modelContext
@@ -79,8 +90,16 @@ struct ReaderView: View {
             let args = ProcessInfo.processInfo.arguments
             let wantsContents = args.contains("--ui-snapshot-contents")
             let wantsThemes = args.contains("--ui-snapshot-themes")
-            guard wantsContents || wantsThemes else { return }
+            let wantsFootnote = args.contains("--ui-snapshot-footnote")
+            guard wantsContents || wantsThemes || wantsFootnote else { return }
             try? await Task.sleep(for: .seconds(2))
+            if wantsFootnote {
+                if let id = viewModel.session?.document.anchors.keys.sorted().first,
+                   let text = viewModel.session?.document.noteText(for: id) {
+                    noteSheet = NoteSheetItem(id: id, text: text)
+                }
+                return
+            }
             if wantsContents {
                 showContents = true
             } else {
@@ -123,6 +142,21 @@ struct ReaderView: View {
                         viewModel.apply(settings: settings)
                     }
                 }
+            )
+            .preferredColorScheme(readerColorScheme)
+        }
+        .sheet(item: $translationRequest) { request in
+            TranslationSheet(
+                request: request,
+                service: ProviderChatService.resolve(context: modelContext, book: nil)
+            )
+            .preferredColorScheme(readerColorScheme)
+        }
+        .sheet(item: $noteSheet) { item in
+            FootnoteSheet(
+                text: item.text,
+                foreground: themeForeground,
+                background: themeBackground
             )
             .preferredColorScheme(readerColorScheme)
         }
@@ -193,8 +227,21 @@ struct ReaderView: View {
                     height: proxy.size.height + insets.top + insets.bottom
                 )
                 ZStack {
-                    ReaderHostView(viewModel: viewModel, onToggleChrome: { toggleChrome() })
-                        .ignoresSafeArea()
+                    ReaderHostView(
+                        viewModel: viewModel,
+                        onToggleChrome: { toggleChrome() },
+                        onTranslate: { text in
+                            translationRequest = TranslationRequest(text: text)
+                        },
+                        onNote: { noteID in
+                            if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
+                                noteSheet = NoteSheetItem(id: noteID, text: text)
+                                return true
+                            }
+                            return viewModel.jump(toAnchor: noteID)
+                        }
+                    )
+                    .ignoresSafeArea()
 
                     if showChrome {
                         // 顶栏与底栏都只在**页边距**里：正文区 [103, 796]（安全区 + 44pt 下限）
@@ -227,11 +274,12 @@ struct ReaderView: View {
         }
     }
 
-    /// 章首页的正文里已经排了章标题，顶栏再来一个就会叠字（同一行显示两遍）。
+    /// 章首页的正文/装饰标题已经显示了章标题，顶栏再来一个就会重复（同一页显示两遍）。
     private var showsChapterTitleInChrome: Bool {
-        viewModel.session?.pageMap
-            .textPage(globalIndex: viewModel.currentGlobalIndex)?
-            .header == nil
+        guard let page = viewModel.session?.pageMap.textPage(globalIndex: viewModel.currentGlobalIndex) else {
+            return true
+        }
+        return !page.displaysChapterTitle
     }
 
     /// 顶栏：**只有一行**，整行落在上边距里。
@@ -445,4 +493,10 @@ private extension Array {
     subscript(safe index: Int) -> Element? {
         indices.contains(index) ? self[index] : nil
     }
+}
+
+/// 点开脚注角标后展示的注文。
+struct NoteSheetItem: Identifiable {
+    let id: String
+    let text: String
 }

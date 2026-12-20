@@ -32,6 +32,8 @@ final class ReaderViewModel {
     /// 当前生效的分页参数。渲染端（ReaderPageVC）必须读它拿内衬，
     /// 否则会和分页时的换行宽度不一致，导致文字错位。
     private(set) var paginationContext: PaginationContext?
+    /// 本次进入是否从存档位置恢复（决定入场时是否播放「快速翻到当前页」）。
+    let hasRestoredLocation: Bool
     private var restoredLocation: ReaderLocation?
     private var loadTask: Task<Void, Never>?
     private var lastAppliedFontSize: CGFloat?
@@ -52,9 +54,9 @@ final class ReaderViewModel {
         self.book = book
         self.provider = provider
         self.persistence = persistence
-        if let encoded = book.currentLocation {
-            restoredLocation = ReaderLocation(encoded: encoded)
-        }
+        let restored = book.currentLocation.flatMap { ReaderLocation(encoded: $0) }
+        restoredLocation = restored
+        hasRestoredLocation = restored != nil
     }
 
     var isReady: Bool { phase == .ready }

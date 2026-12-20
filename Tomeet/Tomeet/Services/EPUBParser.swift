@@ -484,9 +484,21 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
 
     /// 内联强调栈。`<em>` 里嵌 `<b>` 时取并集。
     private var emphasisStack: [InlineRun.Emphasis] = []
-    /// 当前 `<a noteref>` 的锚点；为 nil 表示不在脚注引用里。
-    private var pendingNoteID: String?
-    private var noterefDepth = -1
+
+    /// 正在收集的脚注角标（`<sup>` 或带 fragment 的 `<a>`）。
+    ///
+    /// 先当普通文本收进 `currentRuns` 并挂上哨兵 noteID，结束时再决定它是脚注、上标
+    /// 还是普通文字 —— 这样**不改动任何字符**，`Chapter.plainText` 与所有偏移保持不变。
+    private struct MarkerCapture {
+        let rootName: String
+        let rootDepth: Int
+        let startIndex: Int
+        var target: String?
+        var sawSup: Bool
+        var forceNote: Bool
+    }
+    private var capture: MarkerCapture?
+    private static let captureSentinel = "\u{0}note-capture"
 
     enum BlockType {
         case heading(level: Int)
@@ -496,7 +508,7 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
 
     private static let skippedElements: Set<String> = ["script", "style"]
     private static let paragraphLikeElements: Set<String> = [
-        "p", "div", "li", "section", "article", "dd", "dt", "td", "th"
+        "p", "div", "li", "section", "article", "aside", "dd", "dt", "td", "th"
     ]
 
     // MARK: 元素开始
@@ -531,11 +543,31 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             return
         }
 
-        // 脚注引用：<a epub:type="noteref" href="#note12"> 或 role="doc-noteref"
-        if name == "a", Self.isNoteref(attributeDict) {
-            if let href = attributeDict["href"], href.hasPrefix("#") {
-                pendingNoteID = String(href.dropFirst())
-                noterefDepth = depth
+        // 脚注引用：<a epub:type="noteref">、role="doc-noteref"、或 href 带 fragment 的链接。
+        // 先整段收下，结束时再判断是不是角标（普通站内链接保持原样）。
+        if name == "a" {
+            handleAnchorStart(attributeDict)
+            if capture != nil {
+                if attributeDict["id"] != nil { recordAnchor(attributeDict) }
+                return
+            }
+        }
+
+        // `<sup>`：可能是脚注编号（外面套了 <a> 或本身就是超链接），也可能只是数学上标。
+        if name == "sup" {
+            guard currentBlockType != nil else { return }
+            if var active = capture {
+                active.sawSup = true
+                capture = active
+            } else {
+                capture = MarkerCapture(
+                    rootName: name,
+                    rootDepth: depth,
+                    startIndex: currentRuns.count,
+                    target: nil,
+                    sawSup: true,
+                    forceNote: false
+                )
             }
             return
         }
@@ -599,6 +631,90 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
         return false
     }
 
+    /// 除了标准 `epub:type="noteref"`，有些书只在 `id`/`class` 里写 `noteref`（Gutenberg 常见）。
+    private static func looksLikeNoteref(_ attributes: [String: String]) -> Bool {
+        if isNoteref(attributes) { return true }
+        for key in ["id", "class"] {
+            if let value = attributes[key]?.lowercased(), value.contains("noteref") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// 从 `href` 里取 fragment。跨文件的 `notes.xhtml#note8` 与 `#note8` 一样对待——
+    /// 锚点表按 id 索引，不区分文件。
+    private static func linkFragment(_ href: String) -> String? {
+        guard let hash = href.firstIndex(of: "#") else { return nil }
+        let raw = String(href[href.index(after: hash)...])
+        guard !raw.isEmpty else { return nil }
+        return raw.removingPercentEncoding ?? raw
+    }
+
+    /// 角标文字是否像脚注编号：`8`、`[8]`、`（8）`、`①`、`*` 等。
+    /// 太长或含正常单词的链接（如 `chapter two`）不认。
+    private static func isNoteMarkerText(_ text: String) -> Bool {
+        guard !text.isEmpty, text.count <= 12 else { return false }
+        let allowed = CharacterSet(charactersIn: "()[]{}（）【】［］〔〕.．,，*＊†‡§#＃注註释釋")
+        var hasMarker = false
+        for scalar in text.unicodeScalars {
+            if CharacterSet.whitespacesAndNewlines.contains(scalar) { continue }
+            if CharacterSet.decimalDigits.contains(scalar) {
+                hasMarker = true
+                continue
+            }
+            if (0x2460...0x24FF).contains(scalar.value) || (0x2776...0x2793).contains(scalar.value) {
+                hasMarker = true
+                continue
+            }
+            guard allowed.contains(scalar) else { return false }
+        }
+        return hasMarker
+    }
+
+    private func handleAnchorStart(_ attributes: [String: String]) {
+        guard currentBlockType != nil else { return }
+        let fragment = attributes["href"].flatMap(Self.linkFragment)
+        let noteref = Self.looksLikeNoteref(attributes)
+        if var active = capture {
+            if active.target == nil, let fragment { active.target = fragment }
+            if noteref { active.forceNote = true }
+            capture = active
+            return
+        }
+        guard let fragment else { return }
+        capture = MarkerCapture(
+            rootName: "a",
+            rootDepth: depth,
+            startIndex: currentRuns.count,
+            target: fragment,
+            sawSup: false,
+            forceNote: noteref
+        )
+    }
+
+    private func finalizeCapture() {
+        guard let active = capture else { return }
+        capture = nil
+        let start = min(active.startIndex, currentRuns.count)
+        guard start < currentRuns.count else { return }
+        let text = currentRuns[start...].map(\.text).joined()
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let markerLike = Self.isNoteMarkerText(trimmed)
+        let resolvesToNote = active.target != nil && (active.forceNote || markerLike)
+
+        for index in start..<currentRuns.count where currentRuns[index].noteID == Self.captureSentinel {
+            if resolvesToNote, let target = active.target {
+                currentRuns[index].noteID = target
+            } else {
+                currentRuns[index].noteID = nil
+                if active.sawSup {
+                    currentRuns[index].isSuperscript = true
+                }
+            }
+        }
+    }
+
     private static func emphasis(for element: String) -> InlineRun.Emphasis? {
         switch element {
         case "em", "i": return .italic
@@ -622,9 +738,10 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
         guard var text = Self.collapseWhitespace(raw), !text.isEmpty else { return }
 
         let emphasis = emphasisStack.reduce(InlineRun.Emphasis.none) { Self.combine($0, $1) }
+        let activeNoteID = capture != nil ? Self.captureSentinel : nil
         if let last = currentRuns.last,
            last.emphasis == emphasis,
-           last.noteID == pendingNoteID {
+           last.noteID == activeNoteID {
             // 只处理**交接处**的空格，绝不把整段重新拼起来再折叠 ——
             // XMLParser 对一个文本节点会回调很多次，重扫整段是 O(n²)，
             // 实测能让整库分页从几分钟劣化到几十分钟。
@@ -634,7 +751,7 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             guard !text.isEmpty else { return }
             currentRuns[currentRuns.count - 1].text += text
         } else {
-            currentRuns.append(InlineRun(text, emphasis: emphasis, noteID: pendingNoteID))
+            currentRuns.append(InlineRun(text, emphasis: emphasis, noteID: activeNoteID))
         }
     }
 
@@ -687,9 +804,8 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             skipDepth = -1
         }
 
-        if noterefDepth == depth, name == "a" {
-            pendingNoteID = nil
-            noterefDepth = -1
+        if let active = capture, active.rootDepth == depth, active.rootName == name {
+            finalizeCapture()
         }
 
         if Self.emphasis(for: name) != nil {
@@ -720,6 +836,7 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             currentBlockType = nil
             currentBlockOpener = nil
             currentRuns = []
+            capture = nil
         }
         guard let type = currentBlockType else { return }
 

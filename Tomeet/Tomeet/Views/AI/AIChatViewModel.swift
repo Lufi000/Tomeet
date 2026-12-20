@@ -40,7 +40,11 @@ final class AIChatViewModel {
             }
         } catch {
             guard let index = messages.firstIndex(where: { $0.id == assistantID }) else { return }
-            messages[index].text = String(localized: "I couldn't reach the AI service. Check your connection and send again.")
+            if let chatError = error as? ChatServiceError {
+                messages[index].text = chatError.localizedDescription
+            } else {
+                messages[index].text = String(localized: "I couldn't reach the AI service. Check your connection and send again.")
+            }
         }
     }
 }

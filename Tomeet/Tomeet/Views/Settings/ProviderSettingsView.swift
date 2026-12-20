@@ -19,8 +19,26 @@ struct ProviderSettingsView: View {
             Section("AI provider") {
                 ForEach(configs) { config in
                     providerRow(config)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if !config.isBuiltIn {
+                                Button {
+                                    editing = config
+                                    showsEditor = true
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(Theme.accent)
+
+                                Button(role: .destructive) {
+                                    if let index = configs.firstIndex(where: { $0.id == config.id }) {
+                                        delete(at: IndexSet(integer: index))
+                                    }
+                                } label: {
+                                    Label("Remove", systemImage: "trash")
+                                }
+                            }
+                        }
                 }
-                .onDelete(perform: delete)
             }
 
             Section {
@@ -57,7 +75,7 @@ struct ProviderSettingsView: View {
     private func providerRow(_ config: LLMProviderConfig) -> some View {
         Button {
             selectedID = config.id
-            ProviderSelection.setSelected(config.id)
+            ProviderSelection.setSelected(config.isBuiltIn ? nil : config.id)
         } label: {
             HStack(spacing: Spacing.sm) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -88,7 +106,8 @@ struct ProviderSettingsView: View {
 
     private func load() {
         do {
-            configs = try ProviderRepository(context: context).providers()
+            configs = [LLMProviderConfig.builtIn]
+                + (try ProviderRepository(context: context).providers())
             selectedID = ProviderSelection.selectedID() ?? LLMProviderConfig.builtIn.id
             if !configs.contains(where: { $0.id == selectedID }) {
                 selectedID = LLMProviderConfig.builtIn.id

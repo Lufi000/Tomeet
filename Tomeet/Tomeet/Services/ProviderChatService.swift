@@ -23,16 +23,20 @@ enum ProviderSelection {
 /// 让聊天永远不会因为设置缺失而完全不可用。
 @MainActor
 enum ProviderChatService {
-    static func resolve(context: ModelContext, book: Book?) -> any ChatService {
+    static func resolve(context: ModelContext,
+                        book: Book?,
+                        secrets: SecretStoring = KeychainStore()) -> any ChatService {
         let repository = ProviderRepository(context: context)
         guard let selectedID = ProviderSelection.selectedID(),
               let config = (try? repository.providers())?.first(where: { $0.id == selectedID }),
               !config.isBuiltIn,
-              let key = try? KeychainStore().secret(account: config.keychainAccount),
-              !key.isEmpty
+              config.isUsable
         else {
             return DeepSeekChatService()
         }
+
+        // 端点可以不填 key（页面有明确提示），所以缺 key 不能回落到内置。
+        let key = (try? secrets.secret(account: config.keychainAccount)) ?? ""
 
         let prompt = PromptAssembly.systemPrompt(
             bookTitle: book?.title,
