@@ -21,6 +21,8 @@ struct SettingsView: View {
     /// 仅截图钩子使用：打开设置时直接进入某个二级页面。
     private let initialRoute: SettingsRoute?
     @State private var path: [SettingsRoute] = []
+    @State private var language = AppLanguage.current
+    @State private var showRestartAlert = false
 
     init(initialRoute: SettingsRoute? = nil, onOpenBook: @escaping (Book) -> Void) {
         self.initialRoute = initialRoute
@@ -34,7 +36,7 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.library) {
                         SettingsRow(
                             icon: "books.vertical.fill",
-                            title: "Library",
+                            title: String(localized: "Library"),
                             subtitle: bookCountText
                         )
                     }
@@ -42,24 +44,24 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.growth) {
                         SettingsRow(
                             icon: "leaf.fill",
-                            title: "Growth",
-                            subtitle: "Reading height and animals"
+                            title: String(localized: "Growth"),
+                            subtitle: String(localized: "Reading height and animals")
                         )
                     }
 
                     NavigationLink(value: SettingsRoute.ruler) {
                         SettingsRow(
                             icon: "ruler.fill",
-                            title: "The Long Shelf",
-                            subtitle: "Finished books as spines, to scale"
+                            title: String(localized: "The Long Shelf"),
+                            subtitle: String(localized: "Finished books as spines, to scale")
                         )
                     }
 
                     NavigationLink(value: SettingsRoute.stats) {
                         SettingsRow(
                             icon: "chart.bar.fill",
-                            title: "Reading Stats",
-                            subtitle: "Time, streaks, and ratings"
+                            title: String(localized: "Reading Stats"),
+                            subtitle: String(localized: "Time, streaks, and ratings")
                         )
                     }
                 }
@@ -68,17 +70,30 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.providers) {
                         SettingsRow(
                             icon: "sparkles",
-                            title: "AI Provider",
-                            subtitle: "Built-in or your own endpoint"
+                            title: String(localized: "AI Provider"),
+                            subtitle: String(localized: "Built-in or your own endpoint")
                         )
                     }
 
                     NavigationLink(value: SettingsRoute.askAI) {
                         SettingsRow(
                             icon: "bubble.left.and.text.bubble.right.fill",
-                            title: "Ask About a Book",
-                            subtitle: "Chat with the AI about what you're reading"
+                            title: String(localized: "Ask About a Book"),
+                            subtitle: String(localized: "Chat with the AI about what you're reading")
                         )
+                    }
+                }
+
+                Section("Language") {
+                    Picker("Language", selection: $language) {
+                        ForEach(AppLanguage.allCases) { option in
+                            Text(option.displayName).tag(option)
+                        }
+                    }
+                    .onChange(of: language) { _, newValue in
+                        guard newValue != AppLanguage.current else { return }
+                        AppLanguage.select(newValue)
+                        showRestartAlert = true
                     }
                 }
 
@@ -104,6 +119,11 @@ struct SettingsView: View {
                     path = [initialRoute]
                 }
             }
+            .alert("Restart Required", isPresented: $showRestartAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("The new language will take effect after you restart the app.")
+            }
         }
     }
 
@@ -126,7 +146,7 @@ struct SettingsView: View {
     }
 
     private var bookCountText: String {
-        "\(books.count) \(books.count == 1 ? "book" : "books")"
+        String(localized: "\(books.count) books")
     }
 
     private static var version: String {

@@ -82,9 +82,9 @@ struct NowPlayingBar: View {
 
     private var expandLabel: String {
         if let book = player.currentBook {
-            return "Now playing: \(book.title). Open player."
+            return String(localized: "Now playing: \(book.title). Open player.")
         }
-        return "Loading audiobook"
+        return String(localized: "Loading audiobook")
     }
 
     private var progressFraction: Double {

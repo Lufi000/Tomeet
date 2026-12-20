@@ -11,7 +11,7 @@ enum BookFormat: String, Codable, CaseIterable {
         case .epub: "EPUB"
         case .pdf: "PDF"
         case .mobi: "MOBI"
-        case .audiobook: "Audiobook"
+        case .audiobook: String(localized: "Audiobook")
         }
     }
 }

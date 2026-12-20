@@ -99,6 +99,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 99EA40BD300CBDD20029FE5B /* Build configuration list for PBXNativeTarget "Tomeet" */;
 			buildPhases = (
+				AA000000000000000000000D /* Localization Guard */,
 				99EA40AC300CBDD10029FE5B /* Sources */,
 				99EA40AD300CBDD10029FE5B /* Frameworks */,
 				99EA40AE300CBDD10029FE5B /* Resources */,
@@ -166,6 +167,10 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
+				"zh-Hant",
+				ja,
+				ko,
 			);
 			mainGroup = 99EA40A7300CBDD10029FE5B;
 			minimizedProjectReferenceProxies = 1;
@@ -219,6 +224,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/Scripts/copy-books.sh\"\n";
+		};
+		AA000000000000000000000D /* Localization Guard */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Localization Guard";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "python3 \"$SRCROOT/../scripts/check-localization.py\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

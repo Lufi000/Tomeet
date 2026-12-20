@@ -8,8 +8,8 @@ enum LLMProviderKind: String, Codable, Sendable {
 
     var displayName: String {
         switch self {
-        case .builtIn:          return "Tomeet AI"
-        case .openAICompatible: return "Your provider"
+        case .builtIn:          return String(localized: "Tomeet AI")
+        case .openAICompatible: return String(localized: "Your provider")
         }
     }
 }

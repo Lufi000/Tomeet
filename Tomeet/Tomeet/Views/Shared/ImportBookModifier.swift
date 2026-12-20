@@ -51,7 +51,7 @@ struct ImportBookModifier: ViewModifier {
             )) {
                 Button("OK") { importError = nil }
             } message: {
-                Text(importError?.localizedDescription ?? "Unknown error")
+                Text(importError?.localizedDescription ?? String(localized: "Unknown error"))
             }
     }
 }
@@ -66,8 +66,8 @@ private extension ImportBookModifier {
     /// 重复导入不是失败，别用 "Import Failed" 吓用户。
     var alertTitle: String {
         if case .duplicate = importError as? BookImporter.ImportError {
-            return "Already in Library"
+            return String(localized: "Already in Library")
         }
-        return "Import Failed"
+        return String(localized: "Import Failed")
     }
 }

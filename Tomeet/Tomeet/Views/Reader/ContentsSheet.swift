@@ -11,9 +11,9 @@ struct ContentsSheet: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .contents: "Contents"
-            case .bookmarks: "Bookmarks"
-            case .highlights: "Highlights"
+            case .contents: String(localized: "Contents")
+            case .bookmarks: String(localized: "Bookmarks")
+            case .highlights: String(localized: "Highlights")
             }
         }
     }
@@ -70,7 +70,7 @@ struct ContentsSheet: View {
     }
 
     private var tabPicker: some View {
-        Picker("", selection: $tab) {
+        Picker("Contents sections", selection: $tab) {
             ForEach(Tab.allCases) { item in
                 Text(item.title).tag(item)
             }
@@ -78,7 +78,6 @@ struct ContentsSheet: View {
         .pickerStyle(.segmented)
         .padding(.horizontal, Spacing.md)
         .padding(.bottom, Spacing.sm)
-        .accessibilityLabel("Contents sections")
     }
 
     @ViewBuilder
@@ -240,12 +239,12 @@ struct ContentsSheet: View {
         .contentShape(Rectangle())
     }
 
-    private func emptyState(icon: String, title: String, message: String) -> some View {
-        ContentUnavailableView(
-            title,
-            systemImage: icon,
-            description: Text(message)
-        )
+    private func emptyState(icon: String, title: LocalizedStringKey, message: LocalizedStringKey) -> some View {
+        ContentUnavailableView {
+            Label(title, systemImage: icon)
+        } description: {
+            Text(message)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

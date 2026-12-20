@@ -7,7 +7,7 @@ enum BookDeletionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .saveFailed(let error):
-            return "Could not remove book: \(error.localizedDescription)"
+            return String(localized: "Could not remove book: \(error.localizedDescription)")
         }
     }
 }

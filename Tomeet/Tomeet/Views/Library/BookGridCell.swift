@@ -73,12 +73,12 @@ struct BookGridCell: View {
     }
 
     private var accessibilityLabel: String {
-        var parts = ["\(book.title), by \(book.author)"]
+        var parts = [String(localized: "\(book.title), by \(book.author)")]
         if let progress = book.progressText {
-            parts.append("\(progress) read")
+            parts.append(String(localized: "\(progress) read"))
         }
         if book.showsNewBadge {
-            parts.append("new")
+            parts.append(String(localized: "new"))
         }
         return parts.joined(separator: ", ")
     }

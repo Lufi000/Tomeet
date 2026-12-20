@@ -12,11 +12,11 @@ struct TButton: View {
         case secondary
     }
 
-    private let title: String
+    private let title: LocalizedStringKey
     private let style: Style
     private let action: () -> Void
 
-    init(_ title: String, style: Style, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, style: Style, action: @escaping () -> Void) {
         self.title = title
         self.style = style
         self.action = action

@@ -67,20 +67,24 @@ enum RecommendationEngine {
 
                 if let match = history.first(where: { !$0.themes.isEmpty && !Set($0.themes).isDisjoint(with: Set(book.themes)) }) {
                     score += 3
-                    reasons.append("Because you read \(match.title)")
+                    reasons.append(String(localized: "Because you read \(match.title)"))
                 }
                 if !preference.themes.isEmpty, !preference.themes.isDisjoint(with: Set(book.themes)) {
                     score += 2
                     if let theme = book.themes.first(where: { preference.themes.contains($0) }) {
-                        reasons.append("Same theme: \(themeNames[theme] ?? theme)")
+                        reasons.append(String(localized: "Same theme: \(themeNames[theme] ?? theme)"))
                     }
                 }
                 if book.estimatedMinutes > 0 && book.estimatedMinutes <= 240 {
                     score += 1
-                    reasons.append("Short read: under 4 hours")
+                    reasons.append(String(localized: "Short read: under 4 hours"))
                 }
                 if score == 0 {
-                    reasons.append(book.isPublicDomain ? "From the public-domain shelf" : "From your library")
+                    reasons.append(
+                        book.isPublicDomain
+                            ? String(localized: "From the public-domain shelf")
+                            : String(localized: "From your library")
+                    )
                 }
                 // 主题交集越多越靠前，避免同分时按数据库顺序抖动。
                 score += Set(book.themes).intersection(historyThemes).count

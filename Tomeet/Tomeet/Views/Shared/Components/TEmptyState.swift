@@ -9,14 +9,14 @@ struct TEmptyState<Action: View>: View {
     private static var illustrationHeight: CGFloat { Spacing.xxl * 3 }
 
     private let illustration: String
-    private let title: String?
-    private let message: String
+    private let title: LocalizedStringKey?
+    private let message: LocalizedStringKey
     private let action: Action
 
     init(
         illustration: String,
-        title: String? = nil,
-        message: String,
+        title: LocalizedStringKey? = nil,
+        message: LocalizedStringKey,
         @ViewBuilder action: () -> Action
     ) {
         self.illustration = illustration
@@ -49,7 +49,7 @@ struct TEmptyState<Action: View>: View {
 }
 
 extension TEmptyState where Action == EmptyView {
-    init(illustration: String, title: String? = nil, message: String) {
+    init(illustration: String, title: LocalizedStringKey? = nil, message: LocalizedStringKey) {
         self.init(illustration: illustration, title: title, message: message) {
             EmptyView()
         }

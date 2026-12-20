@@ -53,9 +53,11 @@ enum ReadingStats {
     /// "42 min" / "3 h 12 min"。零头不足 1 分钟按 1 分钟说，避免出现 "0 min"。
     static func durationText(seconds: Int) -> String {
         let minutes = max(seconds / 60, seconds > 0 ? 1 : 0)
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+        return rest == 0
+            ? String(localized: "\(hours) h")
+            : String(localized: "\(hours) h \(rest) min")
     }
 }

@@ -6,8 +6,8 @@ enum ChatServiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .http(let code): return "AI service returned HTTP \(code)."
-        case .emptyResponse: return "AI service returned an empty response."
+        case .http(let code): return String(localized: "AI service returned HTTP \(code).")
+        case .emptyResponse: return String(localized: "AI service returned an empty response.")
         }
     }
 }

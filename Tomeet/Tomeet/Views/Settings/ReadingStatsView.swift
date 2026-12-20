@@ -39,33 +39,33 @@ struct ReadingStatsView: View {
         ) {
             StatTile(
                 value: durationText(statistics.todaySeconds),
-                label: "Today",
-                spokenValue: "\(statistics.todaySeconds / 60) minutes read today"
+                label: String(localized: "Today"),
+                spokenValue: String(localized: "\(statistics.todaySeconds / 60) minutes read today")
             )
             StatTile(
                 value: durationText(weeklySeconds),
-                label: "This Week",
-                spokenValue: "\(weeklySeconds / 60) minutes read this week"
+                label: String(localized: "This Week"),
+                spokenValue: String(localized: "\(weeklySeconds / 60) minutes read this week")
             )
             StatTile(
                 value: durationText(monthlySeconds),
-                label: "This Month",
-                spokenValue: "\(monthlySeconds / 60) minutes read this month"
+                label: String(localized: "This Month"),
+                spokenValue: String(localized: "\(monthlySeconds / 60) minutes read this month")
             )
             StatTile(
                 value: "\(statistics.booksFinished)",
-                label: "Finished",
-                spokenValue: "\(statistics.booksFinished) books finished"
+                label: String(localized: "Finished"),
+                spokenValue: String(localized: "\(statistics.booksFinished) books finished")
             )
             StatTile(
                 value: "\(booksInProgress)",
-                label: "Reading",
-                spokenValue: "\(booksInProgress) books in progress"
+                label: String(localized: "Reading"),
+                spokenValue: String(localized: "\(booksInProgress) books in progress")
             )
             StatTile(
                 value: "\(booksToRead)",
-                label: "Want to Read",
-                spokenValue: "\(booksToRead) books still to read"
+                label: String(localized: "Want to Read"),
+                spokenValue: String(localized: "\(booksToRead) books still to read")
             )
         }
         .padding(.horizontal, Spacing.md)
@@ -104,9 +104,9 @@ struct ReadingStatsView: View {
     }
 
     private var completionText: String {
-        guard statistics.booksStarted > 0 else { return "No books started yet." }
+        guard statistics.booksStarted > 0 else { return String(localized: "No books started yet.") }
         let percent = Int((Double(statistics.booksFinished) / Double(statistics.booksStarted) * 100).rounded())
-        return "\(percent)% of started books finished."
+        return String(localized: "\(percent)% of started books finished.")
     }
 
     // MARK: - Ratings
@@ -134,7 +134,11 @@ struct ReadingStatsView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(ratingCounts[star] ?? 0) books rated \(star) out of 5")
+                    .accessibilityLabel(
+                        Text("\(ratingCounts[star] ?? 0) books")
+                            + Text(verbatim: ", ")
+                            + Text("Rated \(star) out of 5")
+                    )
                 }
             }
             .padding(Spacing.sm)
@@ -150,8 +154,8 @@ struct ReadingStatsView: View {
 
     private func durationText(_ seconds: Int) -> String {
         let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes)m" }
-        return "\(minutes / 60)h \(minutes % 60)m"
+        if minutes < 60 { return String(localized: "\(minutes)m") }
+        return String(localized: "\(minutes / 60)h \(minutes % 60)m")
     }
 
     // MARK: - Error

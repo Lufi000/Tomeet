@@ -3,7 +3,7 @@ import SwiftUI
 /// 角标：封面上的「NEW」与音频标记。
 struct TBadge: View {
     private enum Kind {
-        case text(String)
+        case text(LocalizedStringKey)
         case icon(String)
     }
 
@@ -14,7 +14,7 @@ struct TBadge: View {
     }
 
     /// 强调色胶囊文字角标，如封面左上角的「NEW」。
-    static func text(_ text: String) -> TBadge {
+    static func text(_ text: LocalizedStringKey) -> TBadge {
         TBadge(kind: .text(text))
     }
 

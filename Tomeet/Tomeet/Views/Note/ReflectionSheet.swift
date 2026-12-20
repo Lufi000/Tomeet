@@ -142,7 +142,7 @@ private struct EditableRating: View {
                         )
                 }
                 .buttonStyle(.pressable)
-                .accessibilityLabel("\(star) star\(star == 1 ? "" : "s")")
+                .accessibilityLabel("\(star) stars")
                 .accessibilityAddTraits(star <= value ? .isSelected : [])
             }
         }

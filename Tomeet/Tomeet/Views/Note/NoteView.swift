@@ -169,7 +169,7 @@ struct NoteView: View {
             let sorted = entries.sorted { $0.date > $1.date }
             return NoteGroup(
                 id: bookID,
-                title: titles[bookID] ?? reflectionTitles[bookID] ?? "Unknown Book",
+                title: titles[bookID] ?? reflectionTitles[bookID] ?? String(localized: "Unknown Book"),
                 entries: sorted,
                 latest: sorted.first?.date ?? .distantPast
             )

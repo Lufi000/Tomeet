@@ -288,7 +288,7 @@ struct ReaderView: View {
     /// Apple Books 风格的原生圆形按钮：半透明圆形底 + SF Symbol。
     private func circleButton(
         icon: String,
-        label: String,
+        label: LocalizedStringKey,
         diameter: CGFloat = ReadingStats.minimumHitTarget,
         action: @escaping () -> Void
     ) -> some View {

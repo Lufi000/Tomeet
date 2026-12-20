@@ -10,6 +10,10 @@ enum SuggestedPrompts {
            let questions = initial.discussionQuestions, !questions.isEmpty {
             return Array(questions.prefix(3))
         }
-        return ["What is this book about?", "Tell me about the author", "What can I take from this book?"]
+        return [
+            String(localized: "What is this book about?"),
+            String(localized: "Tell me about the author"),
+            String(localized: "What can I take from this book?")
+        ]
     }
 }

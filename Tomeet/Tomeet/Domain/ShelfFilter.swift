@@ -11,9 +11,9 @@ enum ShelfFilter: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .all:          return "All"
-        case .publicDomain: return "Public Domain"
-        case .uploads:      return "My Books"
+        case .all:          return String(localized: "All")
+        case .publicDomain: return String(localized: "Public Domain")
+        case .uploads:      return String(localized: "My Books")
         }
     }
 

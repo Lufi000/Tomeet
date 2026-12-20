@@ -14,9 +14,9 @@ struct MockChatService: ChatService {
     func replyStream(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<String, Error> {
         let reply: String
         if let book = contextBook {
-            reply = "The AI model arrives next version. Then I'll answer based on \"\(book.title)\" — unpacking ideas, digging into concepts, and connecting them to your situation."
+            reply = String(localized: "The AI model arrives next version. Then I'll answer based on \"\(book.title)\" — unpacking ideas, digging into concepts, and connecting them to your situation.")
         } else {
-            reply = "The AI model arrives next version. Then you can ask me anything, or pick a book and I'll answer with it in mind."
+            reply = String(localized: "The AI model arrives next version. Then you can ask me anything, or pick a book and I'll answer with it in mind.")
         }
         let delay = chunkDelay
         return AsyncThrowingStream { continuation in

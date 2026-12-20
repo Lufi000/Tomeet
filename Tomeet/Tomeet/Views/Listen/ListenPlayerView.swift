@@ -87,9 +87,9 @@ struct ListenPlayerView: View {
 
     private var subtitle: String {
         if let durationMinutes {
-            return "Audiobook · about \(durationMinutes) min"
+            return String(localized: "Audiobook · about \(durationMinutes) min")
         }
-        return "Audiobook"
+        return String(localized: "Audiobook")
     }
 
     private var controls: some View {

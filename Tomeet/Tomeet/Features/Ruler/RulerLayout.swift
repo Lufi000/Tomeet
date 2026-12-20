@@ -25,9 +25,9 @@ struct RulerBook: Identifiable, Hashable, Sendable {
     /// VoiceOver 读的一句话：书名、状态、厚度都是实际数值，不出现「大概」「飞快」这类主观词。
     var accessibilityLabel: String {
         let state = isFinished
-            ? "Finished"
-            : "\(Int((progress * 100).rounded()))% read"
-        return "\(title), \(state), spine \(ReadingMetrics.centimetersText(thicknessCM)) centimeters"
+            ? String(localized: "Finished")
+            : String(localized: "\(Int((progress * 100).rounded()))% read")
+        return String(localized: "\(title), \(state), spine \(ReadingMetrics.centimetersText(thicknessCM)) centimeters")
     }
 }
 

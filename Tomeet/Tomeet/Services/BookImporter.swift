@@ -31,19 +31,19 @@ enum BookImporter {
         var errorDescription: String? {
             switch self {
             case .unsupportedFormat(let ext):
-                return "Unsupported file format: \(ext)"
+                return String(localized: "Unsupported file format: \(ext)")
             case .securityScopeDenied:
-                return "Cannot access the selected file."
+                return String(localized: "Cannot access the selected file.")
             case .storageSetupFailed(let error):
-                return "Could not prepare storage: \(error.localizedDescription)"
+                return String(localized: "Could not prepare storage: \(error.localizedDescription)")
             case .fileCopyFailed(let error):
-                return "Could not copy file: \(error.localizedDescription)"
+                return String(localized: "Could not copy file: \(error.localizedDescription)")
             case .extractionFailed(let message):
-                return "Could not extract EPUB: \(message)"
+                return String(localized: "Could not extract EPUB: \(message)")
             case .metadataFailed(let error):
-                return "Could not read metadata: \(error.localizedDescription)"
+                return String(localized: "Could not read metadata: \(error.localizedDescription)")
             case .duplicate(let title):
-                return "“\(title)” is already in your library."
+                return String(localized: "“\(title)” is already in your library.")
             }
         }
     }
@@ -64,7 +64,7 @@ enum BookImporter {
     static let displayFormats = "epub / pdf / mobi"
 
     /// 导入 Action Sheet 的副标题。
-    static var importDialogMessage: String { "Supports \(displayFormats)" }
+    static var importDialogMessage: String { String(localized: "Supports \(displayFormats)") }
 
     /// 导入单本书籍。
     ///

@@ -148,7 +148,7 @@ struct HomeView: View {
     private func progressLine(_ book: Book) -> String {
         // 已经开始的书至少显示 1%，避免「0% read」与进度条并排。
         let percent = max(1, Int((book.readingProgress * 100).rounded()))
-        return "\(percent)% read"
+        return String(localized: "\(percent)% read")
     }
 
     // MARK: - 书架

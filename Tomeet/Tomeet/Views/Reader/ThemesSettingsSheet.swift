@@ -92,7 +92,7 @@ struct ThemesSettingsSheet: View {
 
     private func fontButton(
         systemName: String,
-        label: String,
+        label: LocalizedStringKey,
         enabled: Bool,
         delta: Double
     ) -> some View {
@@ -235,7 +235,7 @@ struct ThemesSettingsSheet: View {
     }
 
     private func sliderRow(
-        title: String,
+        title: LocalizedStringKey,
         icon: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
@@ -259,7 +259,7 @@ struct ThemesSettingsSheet: View {
     }
 
     private func stepperRow(
-        title: String,
+        title: LocalizedStringKey,
         icon: String,
         value: Binding<Double>,
         step: Double,
@@ -283,7 +283,7 @@ struct ThemesSettingsSheet: View {
                 in: range,
                 step: step
             ) {
-                Text(String(format: "%.1f em", value.wrappedValue))
+                Text(String(format: String(localized: "%.1f em"), value.wrappedValue))
                     .tText(.meta)
                     .monospacedDigit()
             }

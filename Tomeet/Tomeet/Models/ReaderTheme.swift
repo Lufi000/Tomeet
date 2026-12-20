@@ -19,13 +19,13 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable {
     /// 主题显示名称。
     var displayName: String {
         switch self {
-        case .original: "Original"
-        case .quiet: "Quiet"
-        case .paper: "Paper"
-        case .bold: "Bold"
-        case .calm: "Calm"
-        case .focus: "Focus"
-        case .ink: "Ink"
+        case .original: String(localized: "Original")
+        case .quiet: String(localized: "Quiet")
+        case .paper: String(localized: "Paper")
+        case .bold: String(localized: "Bold")
+        case .calm: String(localized: "Calm")
+        case .focus: String(localized: "Focus")
+        case .ink: String(localized: "Ink")
         }
     }
 

@@ -14,9 +14,9 @@ enum SpacingPreset: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .tight: "Tight"
-        case .normal: "Normal"
-        case .loose: "Loose"
+        case .tight: String(localized: "Tight")
+        case .normal: String(localized: "Normal")
+        case .loose: String(localized: "Loose")
         }
     }
 

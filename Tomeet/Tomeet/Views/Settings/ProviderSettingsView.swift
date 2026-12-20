@@ -63,7 +63,7 @@ struct ProviderSettingsView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(config.name)
                         .tText(.body)
-                    Text(config.isBuiltIn ? "Included · key stays on the server" : config.model)
+                    Text(config.isBuiltIn ? String(localized: "Included · key stays on the server") : config.model)
                         .tText(.meta)
                 }
                 Spacer()
@@ -95,7 +95,7 @@ struct ProviderSettingsView: View {
                 ProviderSelection.setSelected(nil)
             }
         } catch {
-            errorMessage = "Your AI settings couldn't be loaded."
+            errorMessage = String(localized: "Your AI settings couldn't be loaded.")
         }
     }
 
@@ -111,7 +111,7 @@ struct ProviderSettingsView: View {
                     ProviderSelection.setSelected(nil)
                 }
             } catch {
-                errorMessage = "This provider couldn't be removed."
+                errorMessage = String(localized: "This provider couldn't be removed.")
             }
         }
         load()
@@ -220,7 +220,7 @@ private struct ProviderEditorSheet: View {
             onSaved()
             dismiss()
         } catch {
-            errorMessage = "Your provider wasn't saved. Please try again."
+            errorMessage = String(localized: "Your provider wasn't saved. Please try again.")
         }
     }
 }

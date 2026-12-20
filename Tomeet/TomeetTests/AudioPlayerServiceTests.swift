@@ -75,7 +75,7 @@ struct AudioPlayerServiceTests {
         let book = Book(title: "T", author: "A", format: .epub)  // 无 audioFileName
         context.insert(book)
         await service.load(book: book)
-        #expect(service.state == .failed("音频文件缺失"))
+        #expect(service.state == .failed(String(localized: "Audio file is missing.")))
     }
 
     @Test func loadPlaysFromBeginningWhenNeverListened() async throws {
@@ -195,7 +195,7 @@ struct AudioPlayerServiceTests {
         let book = Book(title: "T", author: "A", format: .epub)  // 无音频文件 → failed
         context.insert(book)
         await service.load(book: book)
-        #expect(service.state == .failed("音频文件缺失"))
+        #expect(service.state == .failed(String(localized: "Audio file is missing.")))
         #expect(service.isNowPlayingBarVisible == false)
     }
 

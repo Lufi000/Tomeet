@@ -212,10 +212,10 @@ private struct RulerBookDetail: View {
     }
 
     private var detailText: String {
-        let thickness = "Spine \(ReadingMetrics.centimetersText(book.thicknessCM)) cm"
+        let thickness = String(localized: "Spine \(ReadingMetrics.centimetersText(book.thicknessCM)) cm")
         guard !book.isFinished else {
-            return "\(thickness) · Finished"
+            return String(localized: "\(thickness) · Finished")
         }
-        return "\(thickness) · \(Int((book.progress * 100).rounded()))% read"
+        return String(localized: "\(thickness) · \(Int((book.progress * 100).rounded()))% read")
     }
 }

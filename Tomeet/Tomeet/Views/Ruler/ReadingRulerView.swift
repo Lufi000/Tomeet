@@ -54,7 +54,7 @@ struct ReadingRulerView: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("\(rulerBooks.count) \(rulerBooks.count == 1 ? "book" : "books") finished")
+            Text("\(rulerBooks.count) books finished")
                 .tText(.sectionTitle)
             Text("Each spine is one finished book, to scale. Thickness is estimated from page count; books without page data use 1.8 cm.")
                 .tText(.secondary)
@@ -101,7 +101,9 @@ struct ReadingRulerView: View {
 
     private func spineText(_ input: GrowthBookInput) -> String {
         let cm = ReadingMetrics.centimetersText(ReadingMetrics.thicknessCM(for: input))
-        return input.pageCount == nil ? "Spine \(cm) cm · estimated" : "Spine \(cm) cm"
+        return input.pageCount == nil
+            ? String(localized: "Spine \(cm) cm · estimated")
+            : String(localized: "Spine \(cm) cm")
     }
 
     private var emptyState: some View {

@@ -16,9 +16,12 @@ enum EPUBParser {
 
         var errorDescription: String? {
             switch self {
-            case let .invalidContainer(path): "EPUB container.xml 缺失或无效：\(path)"
-            case let .invalidOPF(path): "EPUB OPF 缺失或无效：\(path)"
-            case .missingSpine: "EPUB spine 缺失"
+            case let .invalidContainer(path):
+                String(localized: "EPUB container.xml is missing or invalid: \(path)")
+            case let .invalidOPF(path):
+                String(localized: "EPUB OPF is missing or invalid: \(path)")
+            case .missingSpine:
+                String(localized: "EPUB spine is missing.")
             }
         }
     }

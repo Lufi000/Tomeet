@@ -70,7 +70,9 @@ struct GrowthView: View {
                     "Total height \(ReadingMetrics.centimetersText(total.heightCM)) centimeters"
                 )
 
-            Text("\(total.finishedBooks) books finished · \(total.reflections) reflections")
+            (Text("\(total.finishedBooks) books finished")
+                + Text(verbatim: " · ")
+                + Text("\(total.reflections) reflections"))
                 .tText(.meta)
 
             if total.finishedBooks == 0 {
@@ -172,7 +174,7 @@ struct GrowthView: View {
             Text(animal.name)
                 .tText(.body)
 
-            Text(unlocked ? "Unlocked" : animal.rule.goalText)
+            Text(unlocked ? String(localized: "Unlocked") : animal.rule.goalText)
                 .tText(.meta)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -181,8 +183,8 @@ struct GrowthView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             unlocked
-                ? "\(animal.name), unlocked"
-                : "\(animal.name), locked, \(animal.rule.goalText)"
+                ? String(localized: "\(animal.name), unlocked")
+                : String(localized: "\(animal.name), locked, \(animal.rule.goalText)")
         )
     }
 
@@ -259,8 +261,7 @@ struct GrowthView: View {
 
     private var unlockTitle: String {
         let names = newlyUnlocked.map(\.name)
-        if names.count == 1 { return "\(names[0]) unlocked" }
-        return "\(names.joined(separator: ", ")) unlocked"
+        return String(localized: "\(names.joined(separator: ", ")) unlocked")
     }
 
     // MARK: - Error

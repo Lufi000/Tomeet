@@ -19,13 +19,13 @@ enum AchievementRule: Hashable, Sendable {
     var goalText: String {
         switch self {
         case .finishedBooks(let count):
-            return "Finish \(count) \(count == 1 ? "book" : "books")"
+            return String(localized: "Finish \(count) books")
         case .height(let cm):
-            return "Reach \(ReadingMetrics.centimetersText(cm)) cm of reading"
+            return String(localized: "Reach \(ReadingMetrics.centimetersText(cm)) cm of reading")
         case .reflections(let count):
-            return "Write \(count) \(count == 1 ? "reflection" : "reflections")"
+            return String(localized: "Write \(count) reflections")
         case .ratings(let count):
-            return "Rate \(count) \(count == 1 ? "book" : "books")"
+            return String(localized: "Rate \(count) books")
         }
     }
 
@@ -33,13 +33,13 @@ enum AchievementRule: Hashable, Sendable {
         let remaining = max(target - current, 0)
         switch self {
         case .finishedBooks:
-            return "\(Int(remaining.rounded(.up))) \(remaining <= 1 ? "book" : "books") to go"
+            return String(localized: "\(Int(remaining.rounded(.up))) books to go")
         case .height:
-            return "\(ReadingMetrics.centimetersText(remaining)) cm to go"
+            return String(localized: "\(ReadingMetrics.centimetersText(remaining)) cm to go")
         case .reflections:
-            return "\(Int(remaining.rounded(.up))) \(remaining <= 1 ? "reflection" : "reflections") to go"
+            return String(localized: "\(Int(remaining.rounded(.up))) reflections to go")
         case .ratings:
-            return "\(Int(remaining.rounded(.up))) \(remaining <= 1 ? "book" : "books") to rate"
+            return String(localized: "\(Int(remaining.rounded(.up))) books to rate")
         }
     }
 }
@@ -55,14 +55,14 @@ struct Animal: Identifiable, Hashable, Sendable {
 enum AnimalCatalog {
     /// 解锁顺序固定，`nextGoal` 取其中第一个未解锁的。
     static let all: [Animal] = [
-        Animal(id: "ant", name: "Ant", symbolName: "ant", rule: .finishedBooks(1)),
-        Animal(id: "ladybug", name: "Ladybug", symbolName: "ladybug", rule: .height(10)),
-        Animal(id: "bird", name: "Bird", symbolName: "bird", rule: .reflections(1)),
-        Animal(id: "tortoise", name: "Tortoise", symbolName: "tortoise", rule: .height(40)),
-        Animal(id: "hare", name: "Hare", symbolName: "hare", rule: .finishedBooks(6)),
-        Animal(id: "fish", name: "Fish", symbolName: "fish", rule: .reflections(3)),
-        Animal(id: "lizard", name: "Lizard", symbolName: "lizard", rule: .height(100)),
-        Animal(id: "cat", name: "Cat", symbolName: "cat", rule: .ratings(5)),
+        Animal(id: "ant", name: String(localized: "Ant"), symbolName: "ant", rule: .finishedBooks(1)),
+        Animal(id: "ladybug", name: String(localized: "Ladybug"), symbolName: "ladybug", rule: .height(10)),
+        Animal(id: "bird", name: String(localized: "Bird"), symbolName: "bird", rule: .reflections(1)),
+        Animal(id: "tortoise", name: String(localized: "Tortoise"), symbolName: "tortoise", rule: .height(40)),
+        Animal(id: "hare", name: String(localized: "Hare"), symbolName: "hare", rule: .finishedBooks(6)),
+        Animal(id: "fish", name: String(localized: "Fish"), symbolName: "fish", rule: .reflections(3)),
+        Animal(id: "lizard", name: String(localized: "Lizard"), symbolName: "lizard", rule: .height(100)),
+        Animal(id: "cat", name: String(localized: "Cat"), symbolName: "cat", rule: .ratings(5)),
     ]
 }
 

@@ -18,8 +18,8 @@ enum LibraryGroupMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .all: return "All"
-        case .byTheme: return "By Theme"
+        case .all: return String(localized: "All")
+        case .byTheme: return String(localized: "By Theme")
         }
     }
 }
@@ -52,9 +52,9 @@ struct LibraryView: View {
     @State private var catalog: InitialLibraryCatalog?
 
     /// 常驻欢迎语 —— 有书没书都显示（已确认的产品决定）。
-    private static let welcomeTitle = "Welcome to the Book Store."
+    private static let welcomeTitle = String(localized: "Welcome to the Book Store.")
     private static let welcomeSubtitle =
-        "You can live your whole life without ever noticing the beauty of the world around you. Reading lets you glimpse it."
+        String(localized: "You can live your whole life without ever noticing the beauty of the world around you. Reading lets you glimpse it.")
 
     init(onClose: (() -> Void)? = nil, onStartReading: @escaping (Book) -> Void) {
         self.onClose = onClose
@@ -142,7 +142,7 @@ struct LibraryView: View {
             )) {
                 Button("OK") { deleteError = nil }
             } message: {
-                Text(deleteError?.localizedDescription ?? "Unknown error")
+                Text(deleteError?.localizedDescription ?? String(localized: "Unknown error"))
             }
             .confirmationDialog("Remove Book", isPresented: Binding(
                 get: { bookToDelete != nil },
@@ -358,9 +358,9 @@ struct LibraryView: View {
     }
 
     private var noResultsText: String {
-        if isFiltering { return "No books match “\(searchText)”." }
-        if shelfFilter != .all { return "No books on this shelf yet." }
-        return "No books in this view."
+        if isFiltering { return String(localized: "No books match “\(searchText)”.") }
+        if shelfFilter != .all { return String(localized: "No books on this shelf yet.") }
+        return String(localized: "No books in this view.")
     }
 
     /// 三条内容路径**共用**的判断点。抽成 static 是为了能被测试钉住。
