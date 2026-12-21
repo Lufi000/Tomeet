@@ -110,17 +110,20 @@ enum AnnotationStore {
         )
         context.insert(highlight)
         try context.save()
+        WidgetNoteMirror.syncIfPersistent(in: context)
         return highlight
     }
 
     static func setColor(_ color: HighlightColor, on highlight: Highlight, in context: ModelContext) throws {
         highlight.color = color
         try context.save()
+        WidgetNoteMirror.syncIfPersistent(in: context)
     }
 
     static func remove(_ highlight: Highlight, in context: ModelContext) throws {
         context.delete(highlight)
         try context.save()
+        WidgetNoteMirror.syncIfPersistent(in: context)
     }
 
     // MARK: - 对账
@@ -135,5 +138,6 @@ enum AnnotationStore {
             context.delete(highlight)
         }
         try context.save()
+        WidgetNoteMirror.syncIfPersistent(in: context)
     }
 }

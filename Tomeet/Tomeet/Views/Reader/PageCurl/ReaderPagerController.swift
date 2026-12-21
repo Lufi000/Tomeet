@@ -53,6 +53,8 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
     private var loading: LoadingState?
     private var displayLink: CADisplayLink?
     private var pendingDirection: PageTurnDirection?
+    /// 手动拖动只记最新指尖位置，由 display link 每帧画一次（不在触摸回调里同步 draw）。
+    private var dragNeedsDraw = false
     private var prewarmTask: Task<Void, Never>?
     private var panRecognizer: UIPanGestureRecognizer!
     private var tapRecognizer: UITapGestureRecognizer!
@@ -397,10 +399,11 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
                 tilt: defaultTilt,
                 purpose: .dragging
             ) else { return }
-            updateManualDrag(at: gesture.location(in: view))
+            startDisplayLink()
+            updateManualDrag(with: gesture)
         case .changed:
             guard flip != nil else { return }
-            updateManualDrag(at: gesture.location(in: view))
+            updateManualDrag(with: gesture)
         case .ended, .cancelled, .failed:
             guard var active = flip, case .dragging = active.purpose else {
                 pendingDirection = nil
@@ -438,22 +441,19 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
         }
     }
 
-    private func updateManualDrag(at point: CGPoint) {
+    private func updateManualDrag(with gesture: UIPanGestureRecognizer) {
         guard var active = flip, case .dragging = active.purpose else { return }
-        let finger = PageTurnMotion.fingerCurl(point: point, size: view.bounds.size, direction: active.direction)
-        active = ActiveFlip(
+        let finger = PageTurnMotion.fingerCurl(
+            translation: gesture.translation(in: view),
+            point: gesture.location(in: view),
+            size: view.bounds.size,
             direction: active.direction,
-            fromIndex: active.fromIndex,
-            toIndex: active.toIndex,
-            progress: Float(finger.progress),
-            tilt: finger.tilt,
-            purpose: active.purpose,
-            sheetTexture: active.sheetTexture,
-            baseTexture: active.baseTexture,
-            curlRadius: active.curlRadius
+            curlRadius: CGFloat(active.curlRadius)
         )
+        active.progress = Float(finger.progress)
+        active.tilt = finger.tilt
         flip = active
-        applyProgress(active.progress)
+        dragNeedsDraw = true
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -472,9 +472,11 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
         if let readerPage = page as? ReaderHostView.ReaderPageVC, readerPage.hasActiveSelection {
             return false
         }
-        let velocity = panRecognizer.velocity(in: view)
-        guard abs(velocity.x) > abs(velocity.y) * 1.2, velocity.x != 0 else { return false }
-        let direction: PageTurnDirection = velocity.x < 0 ? .forward : .backward
+        // 用累计位移判方向（比瞬时速度稳、不过严）：起手斜一点也能跟手翻，不会整次作废。
+        let translation = panRecognizer.translation(in: view)
+        let delta = translation == .zero ? panRecognizer.velocity(in: view) : translation
+        guard abs(delta.x) > abs(delta.y), delta.x != 0 else { return false }
+        let direction: PageTurnDirection = delta.x < 0 ? .forward : .backward
         let target = currentIndex + (direction == .forward ? 1 : -1)
         guard delegate?.pager(self, pageFor: target) != nil else { return false }
         pendingDirection = direction
@@ -895,6 +897,7 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
         mtkView?.isHidden = true
         renderer?.baseTexture = nil
         renderer?.sheets = []
+        dragNeedsDraw = false
     }
 
     // MARK: - 动画驱动
@@ -902,6 +905,7 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
     private func startDisplayLink() {
         guard displayLink == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(displayTick(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -944,6 +948,13 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
         }
         if animation != nil {
             tickAnimation()
+            return
+        }
+        if let active = flip, case .dragging = active.purpose {
+            if dragNeedsDraw {
+                dragNeedsDraw = false
+                applyProgress(active.progress)
+            }
             return
         }
         stopDisplayLink()
@@ -1019,10 +1030,15 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
     private func prewarmNeighbors() {
         prewarmTask?.cancel()
         prewarmTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
+            // 只让出一帧给 SwiftUI/收尾更新，随后立刻备好当前页与前后页纹理，
+            // 手指起拖时 texture(for:) 全部命中缓存，不在 .began 里同步快照卡一下。
+            try? await Task.sleep(for: .milliseconds(16))
             guard !Task.isCancelled, let self else { return }
             guard self.flip == nil, !self.isTransitionActive else { return }
             let index = self.currentIndex
+            _ = self.texture(for: index)
+            try? await Task.sleep(for: .milliseconds(24))
+            guard !Task.isCancelled, self.flip == nil, !self.isTransitionActive else { return }
             _ = self.texture(for: index + 1)
             try? await Task.sleep(for: .milliseconds(24))
             guard !Task.isCancelled, self.flip == nil, !self.isTransitionActive else { return }

@@ -38,7 +38,7 @@ struct DeepSeekChatService: ChatService {
 
     func replyStream(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
-            Task {
+            let task = Task {
                 do {
                     let request = try buildURLRequest(messages: messages, contextBook: contextBook)
                     let (bytes, response) = try await session.bytes(for: request)
@@ -46,6 +46,7 @@ struct DeepSeekChatService: ChatService {
                         throw ChatServiceError.http(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
                     }
                     for try await line in bytes.lines {
+                        try Task.checkCancellation()
                         guard let data = Self.sseData(from: line),
                               let content = try Self.deltaContent(from: data),
                               !content.isEmpty
@@ -57,6 +58,9 @@ struct DeepSeekChatService: ChatService {
                     continuation.finish(throwing: error)
                 }
             }
+            // 消费方取消（防抖换 query / 离开页面）时一并取消请求，
+            // 避免已取消的请求仍在服务端扣减每日配额。
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 

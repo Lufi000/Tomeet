@@ -28,41 +28,38 @@ struct ReaderView: View {
     }
 
     var body: some View {
-        ZStack {
-            themeBackground.ignoresSafeArea()
-            // 翻页舞台从 loading 阶段就常驻：封面卷开、loading 纸页翻动、落到当前页都靠它。
-            ReaderHostView(
-                viewModel: viewModel,
-                curlTransition: curlTransition,
-                onToggleChrome: { toggleChrome() },
-                onTranslate: { text in
-                    translationRequest = TranslationRequest(text: text)
-                },
-                onAskAI: { text in
-                    askAIRequest = AskAIRequest(text: text)
-                },
-                onNote: { noteID in
-                    if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
-                        noteSheet = NoteSheetItem(id: noteID, text: text)
-                        return true
+        NavigationStack {
+            ZStack {
+                themeBackground.ignoresSafeArea()
+                // 翻页舞台从 loading 阶段就常驻：封面卷开、loading 纸页翻动、落到当前页都靠它。
+                ReaderHostView(
+                    viewModel: viewModel,
+                    curlTransition: curlTransition,
+                    onToggleChrome: { toggleChrome() },
+                    onTranslate: { text in
+                        translationRequest = TranslationRequest(text: text)
+                    },
+                    onAskAI: { text in
+                        askAIRequest = AskAIRequest(text: text)
+                    },
+                    onNote: { noteID in
+                        if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
+                            noteSheet = NoteSheetItem(id: noteID, text: text)
+                            return true
+                        }
+                        return viewModel.jump(toAnchor: noteID)
                     }
-                    return viewModel.jump(toAnchor: noteID)
-                }
-            )
-            .ignoresSafeArea()
-            content
+                )
+                .ignoresSafeArea()
+                content
+            }
+            .foregroundStyle(themeForeground)
+            .toolbar { readerToolbar }
+            .toolbarBackground(.hidden, for: .navigationBar)
         }
-        .foregroundStyle(themeForeground)
+        .tint(Theme.accent)
         // 状态栏与选择菜单跟随阅读主题的明暗；自动夜间时交给系统外观。
         .preferredColorScheme(readerColorScheme)
-        // 顶栏那个 × 只长在就绪态里（`content` 的 `.ready` 分支才有 `topBar`）。
-        // 于是加载一旦卡住或失败，整页就没有任何退出口 —— 人被关在阅读器里出不来。
-        // 没就绪时在这里补一个。
-        .overlay(alignment: .topLeading) {
-            if !viewModel.isReady {
-                escapeButton
-            }
-        }
         .onAppear {
             let settings = ReaderSettings.fetchOrCreate(in: modelContext)
             #if DEBUG
@@ -200,14 +197,72 @@ struct ReaderView: View {
         }
     }
 
-    /// 未就绪时的退出口。与就绪态顶栏那个 × 同一个动作、同一个尺寸，只是位置独立 ——
-    /// 它不能依赖 `content` 走到哪个分支。
-    private var escapeButton: some View {
-        circleButton(icon: "xmark", label: "Close book", diameter: chromeControlDiameter) {
-            closeBook(bookClose, orDismiss: dismiss)
+    @ToolbarContentBuilder
+    private var readerToolbar: some ToolbarContent {
+        if !viewModel.isReady {
+            ToolbarItem(placement: .topBarLeading) {
+                toolbarButton(icon: "xmark", label: "Close book") {
+                    closeBook(bookClose, orDismiss: dismiss)
+                }
+            }
+        } else if showChrome {
+            if showsChapterTitleInChrome {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(currentChapterTitle)
+                        .tText(.meta, color: chromeColor)
+                        .lineLimit(1)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                toolbarButton(icon: "xmark", label: "Close book") {
+                    closeBook(bookClose, orDismiss: dismiss)
+                }
+            }
+            ToolbarItem(placement: .bottomBar) {
+                toolbarButton(icon: "list.bullet", label: "Contents") {
+                    showContents = true
+                    scheduleChromeHide()
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                toolbarButton(icon: "paintbrush", label: "Themes & Settings") {
+                    showThemes = true
+                    scheduleChromeHide()
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                toolbarButton(
+                    icon: viewModel.isCurrentPageBookmarked ? "bookmark.fill" : "bookmark",
+                    label: viewModel.isCurrentPageBookmarked ? "Remove bookmark" : "Add bookmark"
+                ) {
+                    viewModel.toggleBookmark()
+                    scheduleChromeHide()
+                }
+            }
+            if book.hasAudio {
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    toolbarButton(icon: "headphones", label: "Listen to audiobook") {
+                        showListen = true
+                        scheduleChromeHide()
+                    }
+                }
+            }
         }
-        .padding(.horizontal, Spacing.md)
-        .padding(.top, Spacing.xs)
+    }
+
+    private func toolbarButton(
+        icon: String,
+        label: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .tIcon(IconRole.control)
+        }
+        .accessibilityLabel(label)
     }
 
     // MARK: - 主题颜色
@@ -259,16 +314,14 @@ struct ReaderView: View {
                 )
                 ZStack {
                     if showChrome {
-                        // 顶栏与底栏都只在**页边距**里：正文区 [103, 796]（安全区 + 44pt 下限）
-                        // 之外，所以怎么翻页都不会有字被压在下面。
-                        topBar
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        bottomBar
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        Text("\(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
+                            .tText(.meta, color: themeForeground.opacity(0.7))
+                            .monospacedDigit()
+                            .accessibilityLabel("Page \(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                            .padding(.horizontal, Spacing.md)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-
                     // 用完脚注得能回来。这个按钮**不参与 chrome 自动隐藏** ——
                     // 藏起来用户就找不到回路了（参考 Apple Books 的「↩ 191」）。
                     if viewModel.canReturnFromFootnote {
@@ -279,11 +332,11 @@ struct ReaderView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: showChrome)
                 .onAppear {
-                    viewModel.relayout(pageSize: fullSize, safeAreaInsets: Self.contentInsets(from: insets))
+                    viewModel.relayout(pageSize: fullSize, safeAreaInsets: currentSafeAreaInsets)
                     scheduleChromeHide()
                 }
                 .onChange(of: fullSize) { _, newSize in
-                    viewModel.relayout(pageSize: newSize, safeAreaInsets: Self.contentInsets(from: insets))
+                    viewModel.relayout(pageSize: newSize, safeAreaInsets: currentSafeAreaInsets)
                 }
             }
         }
@@ -295,27 +348,6 @@ struct ReaderView: View {
             return true
         }
         return !page.displaysChapterTitle
-    }
-
-    /// 顶栏：**只有一行**，整行落在上边距里。
-    ///
-    /// 原来是「章节」+ 章名两行，加上 44pt 的关闭键，整体高约 50pt —— 而上边距只有
-    /// `ChapterPager.minimumVerticalMargin`（44pt），排不下就压到正文首行上，两行字叠印。
-    /// 收成一行 + 收紧控件尺寸，正好装进去。
-    private var topBar: some View {
-        HStack(spacing: Spacing.xs) {
-            if showsChapterTitleInChrome {
-                Text(currentChapterTitle)
-                    .tText(.meta, color: chromeColor)
-                    .lineLimit(1)
-            }
-            Spacer()
-            circleButton(icon: "xmark", label: "Close book", diameter: chromeControlDiameter) {
-                closeBook(bookClose, orDismiss: dismiss)
-            }
-        }
-        // 顶栏高 44pt，正好落在 44pt 的垂直边距里（不再加内边距，否则压到正文）。
-        .padding(.horizontal, Spacing.md)
     }
 
     /// 脚注返回：`↩ 191`（原页码），对齐 Apple Books 的置顶返回条。
@@ -344,28 +376,6 @@ struct ReaderView: View {
         (viewModel.footnoteReturnIndex ?? 0) + 1
     }
 
-    /// 浮层控件的直径：HIG 的 44pt 最小触控区。
-    /// 上边距 = 安全区 + 44pt（`ChapterPager.minimumVerticalMargin`），一行正好放下。
-    private var chromeControlDiameter: CGFloat { ReadingStats.minimumHitTarget }
-
-    /// 白底圆形图标按钮：与首页 toolbar 设置图标一致（白底圆 + 强调色图标），保留 44pt 命中区。
-    private func circleButton(
-        icon: String,
-        label: LocalizedStringKey,
-        diameter: CGFloat = ReadingStats.minimumHitTarget,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .tIcon(IconRole.control, weight: .semibold)
-                .foregroundStyle(Theme.accent)
-                .frame(width: diameter, height: diameter)
-                .background(Circle().fill(Theme.canvas))
-                .overlay(Circle().strokeBorder(Theme.separator.opacity(0.35), lineWidth: 1))
-        }
-        .accessibilityLabel(label)
-    }
-
     private var currentChapterTitle: String {
         guard let ref = viewModel.session?.pageMap.pageRef(globalIndex: viewModel.currentGlobalIndex),
               let title = viewModel.session?.document.chapters[safe: ref.chapterIndex]?.title,
@@ -373,48 +383,6 @@ struct ReaderView: View {
             return book.title
         }
         return title
-    }
-
-    /// 底栏：操作按钮 + 页码**同一行**，整行落在下边距里。
-    ///
-    /// 原来是一列浮在正文右下角的圆钮（44pt × 2 + 间距 ≈ 100pt 高），直接压在正文末几行上。
-    /// 收到边距里之后就再也碰不到正文了 —— 不给它留边距下限（`ChapterPager.minimumVerticalMargin`）
-    /// 的话，用户把边距调小又会压回去。
-    private var bottomBar: some View {
-        HStack(spacing: Spacing.xs) {
-            // 目录与主题设置直接放到底栏：常用动作一眼可见，少一次展开。
-            circleButton(icon: "list.bullet", label: "Contents", diameter: chromeControlDiameter) {
-                showContents = true
-                scheduleChromeHide()
-            }
-            circleButton(icon: "textformat", label: "Themes & Settings", diameter: chromeControlDiameter) {
-                showThemes = true
-                scheduleChromeHide()
-            }
-            // 书签：已加则实心。点一下切换，不弹面板（对齐 Apple Books）。
-            circleButton(
-                icon: viewModel.isCurrentPageBookmarked ? "bookmark.fill" : "bookmark",
-                label: viewModel.isCurrentPageBookmarked ? "Remove bookmark" : "Add bookmark",
-                diameter: chromeControlDiameter
-            ) {
-                viewModel.toggleBookmark()
-                scheduleChromeHide()
-            }
-            if book.hasAudio {
-                circleButton(icon: "headphones", label: "Listen to audiobook", diameter: chromeControlDiameter) {
-                    showListen = true
-                    scheduleChromeHide()
-                }
-            }
-
-            Spacer()
-
-            Text("\(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
-                .tText(.meta, color: themeForeground.opacity(0.7))
-                .monospacedDigit()
-                .accessibilityLabel("Page \(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
-        }
-        .padding(.horizontal, Spacing.md)
     }
 
     private var currentSize: CGSize {

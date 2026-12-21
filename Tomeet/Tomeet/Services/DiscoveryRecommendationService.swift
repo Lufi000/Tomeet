@@ -1,23 +1,24 @@
 import Foundation
-import SwiftData
 
-/// 发现页 AI 推荐：复用统一 provider 选路，流式收齐模型回复后结构化解析。
+/// 发现页 AI 推荐：固定走内置 BFF（发现新书是系统能力，提示词与输出 schema 都按内置模型调校，
+/// 不该被用户自带的 OpenAI-compatible provider 绑架），流式收齐模型回复后结构化解析。
 enum DiscoveryRecommendationService {
-    @MainActor
-    static func generate(context: ModelContext,
-                         preference: DiscoveryPreference,
+    /// 6 本书 + 阶段 + 理由比普通对话长，发现页单独给足输出预算。
+    static let maxTokens = 2048
+
+    static func makeChatService() -> DeepSeekChatService {
+        var chat = DeepSeekChatService()
+        chat.maxTokens = maxTokens
+        return chat
+    }
+
+    static func generate(preference: DiscoveryPreference,
                          history: [DiscoveryHistoryItem],
                          themeNames: [String: String],
                          language: String,
-                         limit: Int,
-                         secrets: SecretStoring? = nil) async throws -> [AIRecommendation] {
-        let chat = ProviderChatService.resolve(
-            context: context,
-            book: nil,
-            secrets: secrets ?? KeychainStore()
-        )
-        return try await generate(
-            using: chat,
+                         limit: Int) async throws -> [AIRecommendation] {
+        try await generate(
+            using: makeChatService(),
             preference: preference,
             history: history,
             themeNames: themeNames,
@@ -41,12 +42,24 @@ enum DiscoveryRecommendationService {
         )
         let message = ChatMessage(role: .user, text: prompt)
         var reply = ""
-        for try await chunk in chat.replyStream(to: [message], contextBook: nil) {
-            if Task.isCancelled { throw CancellationError() }
-            reply += chunk
+        do {
+            for try await chunk in chat.replyStream(to: [message], contextBook: nil) {
+                if Task.isCancelled { throw CancellationError() }
+                reply += chunk
+            }
+        } catch {
+#if DEBUG
+            NSLog("%@", "[Discover] stream failed after \(reply.count) chars: \(error)")
+#endif
+            throw error
         }
         let items = AIRecommendationParser.parse(reply, limit: limit)
-        guard !items.isEmpty else { throw DiscoveryRecommendationError.unparsableResponse }
+        guard !items.isEmpty else {
+#if DEBUG
+            NSLog("%@", "[Discover] unparsable reply (\(reply.count) chars): \(String(reply.prefix(300)))")
+#endif
+            throw DiscoveryRecommendationError.unparsableResponse
+        }
         return items
     }
 }

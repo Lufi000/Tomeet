@@ -83,6 +83,11 @@ final class ReaderViewModel {
     ) -> PaginationContext {
         var context = PaginationContext(pageSize: pageSize)
         context.safeAreaInsets = safeAreaInsets
+        // 底部系统 toolbar 的玻璃按钮是浮在整屏纸页上的，窗口安全区里没有它的高度；
+        // 给它让出一行 44pt，否则末行（含下伸部）会压到按钮下面。零安全区的离屏/单测路径不加。
+        if safeAreaInsets.bottom > 0 {
+            context.safeAreaInsets.bottom += ReadingStats.minimumHitTarget
+        }
         if let settings {
             context.fontSize = settings.fontSize
             context.lineSpacing = CGFloat(settings.lineSpacing)
@@ -120,6 +125,8 @@ final class ReaderViewModel {
 
     /// pageSize 为**整屏**尺寸；safeAreaInsets 由 View 层传入，叠加在用户边距之上。
     func loadBook(pageSize: CGSize, safeAreaInsets: ContentInsets = .zero) {
+        guard pageSize.width > 0, pageSize.height > 0 else { return }
+        self.safeAreaInsets = safeAreaInsets
         let isRetryAfterFailure: Bool
         if case .failed = phase {
             isRetryAfterFailure = true
@@ -164,6 +171,7 @@ final class ReaderViewModel {
     }
 
     func relayout(pageSize: CGSize, safeAreaInsets: ContentInsets = .zero) {
+        guard pageSize.width > 0, pageSize.height > 0 else { return }
         guard pageSize != self.pageSize || safeAreaInsets != self.safeAreaInsets else { return }
         self.pageSize = pageSize
         self.safeAreaInsets = safeAreaInsets

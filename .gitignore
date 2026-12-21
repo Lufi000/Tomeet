@@ -32,3 +32,7 @@ bff/.env
 # Obsidian 仓库笔记：个人写作状态与待办草稿，不进仓库（docs/ 里的正式文档照常跟踪）
 .obsidian/
 docs/todo/
+
+# WorkBuddy 本地工作记忆/截图与会话归档：个人工作区，不进仓库
+.workbuddy/
+*.miora

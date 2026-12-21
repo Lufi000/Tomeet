@@ -99,16 +99,18 @@ struct TranslationTests {
         let page = ReaderHostView.ReaderPageVC(theme: .paper, insets: .zero)
         let textView = UITextView()
         textView.text = "serendipity. Second sentence."
+        let selection = NSRange(location: 0, length: 11)
+        textView.selectedRange = selection
         let ignored = UIAction(title: "Copy") { _ in }
 
         let menu = try #require(page.textView(
             textView,
-            editMenuForTextIn: NSRange(location: 0, length: 11),
+            editMenuForTextIn: selection,
             suggestedActions: [ignored]
         ))
 
-        // 选中的单词要扩展成整句，视觉选区与动作使用同一范围。
-        #expect(textView.selectedRange == NSRange(location: 0, length: 12))
+        // 不能在菜单回调里同步改选区：改选区会取消系统本次菜单弹出，必须等选区稳定后再扩句补弹。
+        #expect(textView.selectedRange == selection)
         #expect(menu.children.count == 3)
         let translate = try #require(menu.children.first as? UIAction)
         #expect(translate.title == String(localized: "Translate"))
@@ -120,6 +122,10 @@ struct TranslationTests {
         #expect(highlight.title == String(localized: "Highlight"))
         #expect(!highlight.options.contains(.displayInline))
         #expect(highlight.children.count == HighlightColor.allCases.count)
+
+        // 动作载荷按扩展后的整句计算（视觉选区与动作同一段文字）。
+        let payload = page.selectionPayload(for: selection, in: textView.text ?? "")
+        #expect(payload.trimmed == "serendipity.")
     }
 
     @MainActor
@@ -129,13 +135,18 @@ struct TranslationTests {
         let text = "他走进房间。桌上放着一本书。"
         textView.text = text
         let selection = (text as NSString).range(of: "书")
+        textView.selectedRange = selection
         let menu = try #require(page.textView(
             textView,
             editMenuForTextIn: selection,
             suggestedActions: []
         ))
         #expect(menu.children.count == 3)
-        #expect((text as NSString).substring(with: textView.selectedRange) == "桌上放着一本书。")
+        #expect(textView.selectedRange == selection)
+        let askAI = try #require(menu.children.dropFirst().first as? UIAction)
+        #expect(askAI.title == String(localized: "Ask AI"))
+        let payload = page.selectionPayload(for: selection, in: textView.text ?? "")
+        #expect(payload.trimmed == "桌上放着一本书。")
     }
 }
 

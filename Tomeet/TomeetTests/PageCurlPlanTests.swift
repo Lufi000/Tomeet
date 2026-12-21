@@ -59,75 +59,141 @@ struct PageCurlPlanTests {
         #expect(far < 0.5)
     }
 
-    // MARK: - 手指跟手
+    // MARK: - 手指跟手（纸角/纸边钉在指尖上）
 
-    @Test func fingerCurlIsFlatAtTheOuterEdge() {
-        let size = CGSize(width: 400, height: 800)
-        let forward = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 400, y: 400), size: size, direction: .forward
-        )
-        #expect(abs(forward.progress) < 0.001)
-        #expect(forward.tilt == 0)
+    private static let pageSize = CGSize(width: 400, height: 800)
+    private static let curlRadius: CGFloat = 30
 
-        let backward = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 0, y: 400), size: size, direction: .backward
-        )
-        #expect(abs(backward.progress) < 0.001)
+    /// 折纸几何（tilt = 0）：给定进度，纸张自由边（原纸角/纸边）落在屏幕上的 x。
+    private static func freeEdgeX(progress: CGFloat, width: CGFloat, radius: CGFloat) -> CGFloat {
+        let c = width * (1 - progress)
+        let rolled = CGFloat.pi * radius
+        if width - c <= rolled {
+            return c + radius * sin((width - c) / radius)
+        }
+        return 2 * c + rolled - width
     }
 
-    @Test func fingerCurlProgressFollowsFingerHorizontally() {
-        let size = CGSize(width: 400, height: 800)
-        let middle = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 200, y: 400), size: size, direction: .forward
+    @Test func fingerCurlIsFlatBeforeDragging() {
+        let state = PageTurnMotion.fingerCurl(
+            translation: .zero,
+            point: CGPoint(x: 200, y: 400),
+            size: Self.pageSize,
+            direction: .forward,
+            curlRadius: Self.curlRadius
         )
-        #expect(abs(middle.progress - 0.5) < 0.001)
+        #expect(state.progress == 0)
+        #expect(state.tilt == 0)
+    }
 
-        let farLeft = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 0, y: 400), size: size, direction: .forward
-        )
-        #expect(abs(farLeft.progress - 1) < 0.001)
+    @Test func fingerCurlPinsPageEdgeToFinger() {
+        for distance in [CGFloat(10), 40, 94.25, 150, 250, 350] {
+            let state = PageTurnMotion.fingerCurl(
+                translation: CGPoint(x: -distance, y: 0),
+                point: CGPoint(x: 400 - distance, y: 400),
+                size: Self.pageSize,
+                direction: .forward,
+                curlRadius: Self.curlRadius
+            )
+            let edge = Self.freeEdgeX(progress: state.progress, width: 400, radius: Self.curlRadius)
+            #expect(
+                abs(edge - (400 - distance)) < 0.5,
+                "拖 \(distance)pt，纸边应在指尖 \(400 - distance)，实际 \(edge)"
+            )
+        }
+    }
 
-        // 手指往回拖：卷起的纸页能原样展开。
-        let draggedBack = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 300, y: 400), size: size, direction: .forward
+    @Test func fingerCurlMatchesHandDerivedProgress() {
+        // D=94.25≈πR：自由边刚卷过折痕，u=πR，进度=94.25/400。
+        let atRollEnd = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -94.25, y: 0), point: CGPoint(x: 305.75, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
-        #expect(draggedBack.progress < middle.progress)
+        #expect(abs(atRollEnd.progress - 0.2356) < 0.001)
+
+        // D=200：折痕走一半，u=(200+πR)/2=147.12，进度=147.12/400。
+        let half = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -200, y: 0), point: CGPoint(x: 200, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
+        )
+        #expect(abs(half.progress - 0.3678) < 0.001)
+    }
+
+    @Test func fingerCurlIsAnchoredToDragNotAbsolutePosition() {
+        let inMiddle = PageTurnMotion.fingerCurl(
+            translation: .zero, point: CGPoint(x: 100, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
+        )
+        #expect(inMiddle.progress == 0, "在页面中间起手不该瞬跳到手指位置")
+
+        let fromEdge = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -200, y: 0), point: CGPoint(x: 200, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
+        )
+        let fromMiddle = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -200, y: 0), point: CGPoint(x: 50, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
+        )
+        #expect(
+            abs(fromEdge.progress - fromMiddle.progress) < 0.0001,
+            "同样拖 200pt，起手位置不同进度应一致"
+        )
     }
 
     @Test func fingerCurlTiltsTowardTheFingerSide() {
-        let size = CGSize(width: 400, height: 800)
         let bottom = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 400, y: 760), size: size, direction: .forward
+            translation: .zero, point: CGPoint(x: 400, y: 760),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
         #expect(bottom.tilt < 0)
         let top = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 400, y: 40), size: size, direction: .forward
+            translation: .zero, point: CGPoint(x: 400, y: 40),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
         #expect(top.tilt > 0)
         let bottomBack = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 0, y: 760), size: size, direction: .backward
+            translation: .zero, point: CGPoint(x: 0, y: 760),
+            size: Self.pageSize, direction: .backward, curlRadius: Self.curlRadius
         )
         #expect(bottomBack.tilt > 0)
     }
 
-    @Test func fingerAtTheCornerIsStillFlat() {
-        let size = CGSize(width: 400, height: 800)
-        let corner = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 400, y: 800), size: size, direction: .forward
+    @Test func fingerCurlBackwardMirrorsForward() {
+        let forward = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -200, y: 0), point: CGPoint(x: 200, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
-        #expect(corner.progress < 0.01, "指尖在纸角时折痕正好穿过纸角，页面还没卷起")
+        let backward = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: 200, y: 0), point: CGPoint(x: 200, y: 400),
+            size: Self.pageSize, direction: .backward, curlRadius: Self.curlRadius
+        )
+        #expect(abs(forward.progress - backward.progress) < 0.0001)
     }
 
-    @Test func fingerCurlClampsOutsideThePage() {
-        let size = CGSize(width: 400, height: 800)
-        let farRight = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: 900, y: 400), size: size, direction: .forward
+    @Test func fingerCurlClampsDragAgainstDirectionAndPastTheEnd() {
+        let wrongWay = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: 150, y: 0), point: CGPoint(x: 300, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
-        #expect(farRight.progress == 0)
-        let farLeft = PageTurnMotion.fingerCurl(
-            point: CGPoint(x: -500, y: 400), size: size, direction: .forward
+        #expect(wrongWay.progress == 0)
+        let past = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -5000, y: 0), point: CGPoint(x: -100, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
         )
-        #expect(farLeft.progress == 1)
+        #expect(past.progress == 1)
+        let zero = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -100, y: 0), point: .zero, size: .zero,
+            direction: .forward, curlRadius: Self.curlRadius
+        )
+        #expect(zero.progress == 0)
+    }
+
+    @Test func fingerCurlFullWidthDragCanCommit() {
+        let full = PageTurnMotion.fingerCurl(
+            translation: CGPoint(x: -400, y: 0), point: CGPoint(x: 0, y: 400),
+            size: Self.pageSize, direction: .forward, curlRadius: Self.curlRadius
+        )
+        #expect(PageTurnMotion.shouldComplete(progress: full.progress, velocityX: -1, direction: .forward))
     }
 
     // MARK: - 入场快速翻页计划

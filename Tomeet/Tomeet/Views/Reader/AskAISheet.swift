@@ -354,25 +354,34 @@ struct AskAISheet: View {
     // MARK: - Input
 
     private var inputBar: some View {
-        HStack(alignment: .bottom, spacing: Spacing.xs) {
-            TextField("Ask a question about this passage…", text: $input, axis: .vertical)
-                .font(.app(.body))
-                .lineLimit(1...4)
-                .focused($inputFocused)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xs)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                        .fill(Theme.fill)
-                )
-                .onSubmit { submit() }
+        VStack(spacing: 0) {
+            Divider()
+            HStack(alignment: .bottom, spacing: Spacing.xs) {
+                TextField("Ask a question about this passage…", text: $input, axis: .vertical)
+                    .font(.app(.body))
+                    .lineLimit(1...5)
+                    .focused($inputFocused)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.leading, Spacing.sm)
+                    .padding(.trailing, canSend ? 0 : Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    .frame(minHeight: ReadingStats.minimumHitTarget)
+                    .onSubmit { submit() }
 
-            TIconButton(systemName: "arrow.up", isEnabled: canSend, action: submit)
-                .accessibilityLabel("Send message")
+                if canSend {
+                    TIconButton(systemName: "arrow.up", action: submit)
+                        .accessibilityLabel("Send message")
+                        .padding(.trailing, Spacing.halfStep)
+                }
+            }
+            .padding(.vertical, Spacing.halfStep)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+                    .fill(Theme.fill)
+            )
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
         }
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xs)
     }
 
     private var canSend: Bool {

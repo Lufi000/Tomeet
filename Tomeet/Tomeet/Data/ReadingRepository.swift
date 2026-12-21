@@ -62,5 +62,6 @@ final class ReadingRepository: ReadingHistoryProviding {
             note: trimmed
         ))
         try context.save()
+        WidgetNoteMirror.syncIfPersistent(in: context)
     }
 }
