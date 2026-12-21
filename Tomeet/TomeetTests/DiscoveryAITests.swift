@@ -169,7 +169,8 @@ struct DiscoveryAITests {
             preference: .all,
             history: [],
             themeNames: [:],
-            language: "English (en)"
+            language: "English (en)",
+            limit: 6
         )
         #expect(items.map(\.title) == ["A"])
     }
@@ -182,7 +183,8 @@ struct DiscoveryAITests {
                 preference: .all,
                 history: [],
                 themeNames: [:],
-                language: "English (en)"
+                language: "English (en)",
+                limit: 6
             )
             Issue.record("Expected unparsable response error")
         } catch is DiscoveryRecommendationError {

@@ -95,10 +95,10 @@ struct TranslationTests {
     }
 
     @MainActor
-    @Test func selectionMenuHasOnlyTranslateAndHighlightPalette() throws {
+    @Test func selectionMenuOffersTranslateAskAIAndHighlightPalette() throws {
         let page = ReaderHostView.ReaderPageVC(theme: .paper, insets: .zero)
         let textView = UITextView()
-        textView.text = "serendipity"
+        textView.text = "serendipity. Second sentence."
         let ignored = UIAction(title: "Copy") { _ in }
 
         let menu = try #require(page.textView(
@@ -107,14 +107,35 @@ struct TranslationTests {
             suggestedActions: [ignored]
         ))
 
-        #expect(menu.children.count == 2)
+        // 选中的单词要扩展成整句，视觉选区与动作使用同一范围。
+        #expect(textView.selectedRange == NSRange(location: 0, length: 12))
+        #expect(menu.children.count == 3)
         let translate = try #require(menu.children.first as? UIAction)
         #expect(translate.title == String(localized: "Translate"))
+
+        let askAI = try #require(menu.children.dropFirst().first as? UIAction)
+        #expect(askAI.title == String(localized: "Ask AI"))
 
         let highlight = try #require(menu.children.last as? UIMenu)
         #expect(highlight.title == String(localized: "Highlight"))
         #expect(!highlight.options.contains(.displayInline))
         #expect(highlight.children.count == HighlightColor.allCases.count)
+    }
+
+    @MainActor
+    @Test func selectionMenuExpandsChineseWordToSentence() throws {
+        let page = ReaderHostView.ReaderPageVC(theme: .paper, insets: .zero)
+        let textView = UITextView()
+        let text = "他走进房间。桌上放着一本书。"
+        textView.text = text
+        let selection = (text as NSString).range(of: "书")
+        let menu = try #require(page.textView(
+            textView,
+            editMenuForTextIn: selection,
+            suggestedActions: []
+        ))
+        #expect(menu.children.count == 3)
+        #expect((text as NSString).substring(with: textView.selectedRange) == "桌上放着一本书。")
     }
 }
 

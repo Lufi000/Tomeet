@@ -19,6 +19,7 @@ struct ReaderView: View {
     @State private var showThemes = false
     @State private var showListen = false
     @State private var translationRequest: TranslationRequest?
+    @State private var askAIRequest: AskAIRequest?
     @State private var noteSheet: NoteSheetItem?
 
     init(book: Book) {
@@ -36,6 +37,9 @@ struct ReaderView: View {
                 onToggleChrome: { toggleChrome() },
                 onTranslate: { text in
                     translationRequest = TranslationRequest(text: text)
+                },
+                onAskAI: { text in
+                    askAIRequest = AskAIRequest(text: text)
                 },
                 onNote: { noteID in
                     if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
@@ -167,6 +171,14 @@ struct ReaderView: View {
             TranslationSheet(
                 request: request,
                 service: ProviderChatService.resolve(context: modelContext, book: nil)
+            )
+            .preferredColorScheme(readerColorScheme)
+        }
+        .sheet(item: $askAIRequest) { request in
+            AskAISheet(
+                request: request,
+                book: book,
+                service: ProviderChatService.resolve(context: modelContext, book: book)
             )
             .preferredColorScheme(readerColorScheme)
         }
@@ -336,7 +348,7 @@ struct ReaderView: View {
     /// 上边距 = 安全区 + 44pt（`ChapterPager.minimumVerticalMargin`），一行正好放下。
     private var chromeControlDiameter: CGFloat { ReadingStats.minimumHitTarget }
 
-    /// Apple Books 风格的原生圆形按钮：半透明圆形底 + SF Symbol。
+    /// 白底圆形图标按钮：与首页 toolbar 设置图标一致（白底圆 + 强调色图标），保留 44pt 命中区。
     private func circleButton(
         icon: String,
         label: LocalizedStringKey,
@@ -346,15 +358,11 @@ struct ReaderView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .tIcon(IconRole.control, weight: .semibold)
-                .foregroundStyle(themeForeground.opacity(0.9))
+                .foregroundStyle(Theme.accent)
                 .frame(width: diameter, height: diameter)
-                .background(
-                    Circle()
-                        .fill(themeForeground.opacity(0.12))
-                        .overlay(Circle().stroke(themeForeground.opacity(0.1), lineWidth: 0.5))
-                )
+                .background(Circle().fill(Theme.canvas))
+                .overlay(Circle().strokeBorder(Theme.separator.opacity(0.35), lineWidth: 1))
         }
-        .buttonStyle(.pressable)
         .accessibilityLabel(label)
     }
 

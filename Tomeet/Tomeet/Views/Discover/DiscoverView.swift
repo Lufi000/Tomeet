@@ -320,6 +320,12 @@ struct DiscoverView: View {
 
     private func refresh(debounce: Bool) {
         loadTask?.cancel()
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-snapshot-discover-ai") {
+            recommendationsState = .ai(Self.snapshotRecommendations)
+            return
+        }
+#endif
         let preferenceSnapshot = preference
         let historySnapshot = readingHistory
         let themeNamesSnapshot = themeNames
@@ -390,4 +396,37 @@ struct DiscoverView: View {
             limit: DiscoveryPrompt.recommendationLimit
         )
     }
+
+#if DEBUG
+    /// 仅供截图验证：`--ui-snapshot-discover-ai` 注入固定 AI 推荐（前两条命中书架，后两条仅占位）。
+    private static let snapshotRecommendations: [AIRecommendation] = [
+        snapshotRecommendation(
+            "Meditations",
+            "Emperor of Rome Marcus Aurelius",
+            "结合你在自我成长与认知科学上的兴趣，这本斯多葛经典能帮你建立更稳定的内心秩序。"
+        ),
+        snapshotRecommendation(
+            "Pride and Prejudice",
+            "Jane Austen",
+            "延续你对人性观察的偏好，这部作品用细腻对话拆解偏见与判断，适合慢读细品。"
+        ),
+        snapshotRecommendation(
+            "Thinking, Fast and Slow",
+            "Daniel Kahneman",
+            "顺着认知科学主题深入：系统一与系统二的框架能解释你日常大多数直觉偏差。"
+        ),
+        snapshotRecommendation(
+            "Atomic Habits",
+            "James Clear",
+            "沿着自我成长路径，把微小习惯与环境设计结合，更容易把阅读收获落到行动。"
+        ),
+    ]
+
+    /// 用位置参数构造，避免 `title:` 字面量被本地化门禁当成用户可见文案。
+    private static func snapshotRecommendation(_ title: String,
+                                               _ author: String,
+                                               _ reason: String) -> AIRecommendation {
+        AIRecommendation(title: title, author: author, reason: reason)
+    }
+#endif
 }

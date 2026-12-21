@@ -7,6 +7,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
     var curlTransition: BookCurlTransition?
     var onToggleChrome: (() -> Void)?
     var onTranslate: ((String) -> Void)?
+    var onAskAI: ((String) -> Void)?
     /// 点击脚注角标：返回 true 表示已处理（例如弹注文面板），false 则退回跳转锚点。
     var onNote: ((String) -> Bool)?
 
@@ -16,6 +17,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
             curlTransition: curlTransition,
             onToggleChrome: onToggleChrome,
             onTranslate: onTranslate,
+            onAskAI: onAskAI,
             onNote: onNote
         )
     }
@@ -33,6 +35,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
         context.coordinator.curlTransition = curlTransition
         context.coordinator.onToggleChrome = onToggleChrome
         context.coordinator.onTranslate = onTranslate
+        context.coordinator.onAskAI = onAskAI
         context.coordinator.onNote = onNote
         pager.attach(transition: curlTransition)
         context.coordinator.applyThemeIfNeeded()
@@ -47,6 +50,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
         var curlTransition: BookCurlTransition?
         var onToggleChrome: (() -> Void)?
         var onTranslate: ((String) -> Void)?
+        var onAskAI: ((String) -> Void)?
         var onNote: ((String) -> Bool)?
         weak var pager: ReaderPagerController?
         private var pages: [Int: UIViewController] = [:]
@@ -64,12 +68,14 @@ struct ReaderHostView: UIViewControllerRepresentable {
             curlTransition: BookCurlTransition? = nil,
             onToggleChrome: (() -> Void)? = nil,
             onTranslate: ((String) -> Void)? = nil,
+            onAskAI: ((String) -> Void)? = nil,
             onNote: ((String) -> Bool)? = nil
         ) {
             self.viewModel = viewModel
             self.curlTransition = curlTransition
             self.onToggleChrome = onToggleChrome
             self.onTranslate = onTranslate
+            self.onAskAI = onAskAI
             self.onNote = onNote
         }
 
@@ -193,6 +199,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
             pageVC.onTranslate = { [weak self] selectedText in
                 self?.onTranslate?(selectedText)
             }
+            pageVC.onAskAI = { [weak self] selectedText in
+                self?.onAskAI?(selectedText)
+            }
             pages[index] = pageVC
             return pageVC
         }
@@ -285,6 +294,8 @@ struct ReaderHostView: UIViewControllerRepresentable {
         var onHighlight: (@MainActor (NSRange, String, HighlightColor) -> Void)?
         /// 用户点了「翻译」。参数：选中的词 / 短语原文。
         var onTranslate: (@MainActor (String) -> Void)?
+        /// 用户点了「问 AI」。参数：选中的整句原文。
+        var onAskAI: (@MainActor (String) -> Void)?
 
         /// 本页在所属章节 canonical 空间中的区间；选中的区域要加上这个偏移才是章内区间。
         private var pageRange = NSRange(location: 0, length: 0)
@@ -489,19 +500,25 @@ struct ReaderHostView: UIViewControllerRepresentable {
             let wantsMenu = args.contains("--ui-snapshot-selection-menu")
             let wantsPalette = args.contains("--ui-snapshot-highlight-palette")
             let wantsTranslate = args.contains("--ui-snapshot-translate")
-            guard wantsMenu || wantsPalette || wantsTranslate else { return }
+            let wantsAskAI = args.contains("--ui-snapshot-ask-ai")
+            guard wantsMenu || wantsPalette || wantsTranslate || wantsAskAI else { return }
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(2.5))
-                guard let self, let word = self.firstSelectableWord() else { return }
+                guard let self, let sentence = self.firstSelectableSentence() else { return }
                 self.textView.becomeFirstResponder()
-                self.textView.selectedRange = word.range
+                self.textView.selectedRange = sentence.range
                 if wantsTranslate {
-                    self.onTranslate?(word.text)
+                    self.onTranslate?(sentence.text)
+                    self.clearSelection()
+                    return
+                }
+                if wantsAskAI {
+                    self.onAskAI?(sentence.text)
                     self.clearSelection()
                     return
                 }
                 let delegate = SnapshotEditMenuDelegate()
-                delegate.selectedRange = word.range
+                delegate.selectedRange = sentence.range
                 delegate.menuBuilder = { [weak self] range in
                     guard let self else { return nil }
                     if wantsPalette {
@@ -526,7 +543,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 let interaction = UIEditMenuInteraction(delegate: delegate)
                 self.textView.addInteraction(interaction)
                 self.snapshotEditMenuInteraction = interaction
-                let rect = self.textRect(for: word.range)
+                let rect = self.textRect(for: sentence.range)
                 interaction.presentEditMenu(with: UIEditMenuConfiguration(
                     identifier: nil,
                     sourcePoint: CGPoint(x: rect.midX, y: rect.midY)
@@ -534,20 +551,39 @@ struct ReaderHostView: UIViewControllerRepresentable {
             }
         }
 
-        private func firstSelectableWord() -> (range: NSRange, text: String)? {
+        /// 截图验证用：找到第一句可演示的完整句子（英文优先，找不到再取中文句）。
+        private func firstSelectableSentence() -> (range: NSRange, text: String)? {
             let string = textView.text ?? ""
             let ns = string as NSString
-            guard ns.length > 0,
-                  let regex = try? NSRegularExpression(pattern: "[A-Za-z]{4,12}")
-            else { return nil }
-            var fallback: (range: NSRange, text: String)?
-            for match in regex.matches(in: string, range: NSRange(location: 0, length: ns.length)) {
-                let word = ns.substring(with: match.range)
-                if word == word.uppercased() { continue }
-                if word.first?.isLowercase == true { return (match.range, word) }
-                if fallback == nil { fallback = (match.range, word) }
+            let full = NSRange(location: 0, length: ns.length)
+            guard full.length > 0 else { return nil }
+
+            func sentence(around match: NSRange) -> (range: NSRange, text: String) {
+                let range = ReaderSentenceRange.expanded(match, in: string)
+                return (range, ns.substring(with: range))
             }
-            return fallback
+
+            if let regex = try? NSRegularExpression(pattern: "[A-Za-z]{4,12}") {
+                var fallback: (range: NSRange, text: String)?
+                for match in regex.matches(in: string, range: full) {
+                    let word = ns.substring(with: match.range)
+                    if word == word.uppercased() { continue }
+                    let expanded = sentence(around: match.range)
+                    if word.first?.isLowercase == true { return expanded }
+                    if fallback == nil { fallback = expanded }
+                }
+                if let fallback { return fallback }
+            }
+            // 中文书没有拉丁单词：用第一段连续汉字定位到它所在的整句。
+            if let regex = try? NSRegularExpression(pattern: "\\p{Han}{2,}") {
+                for match in regex.matches(in: string, range: full) {
+                    let expanded = sentence(around: match.range)
+                    if !expanded.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        return expanded
+                    }
+                }
+            }
+            return nil
         }
 
         private func textRect(for range: NSRange) -> CGRect {
@@ -572,18 +608,26 @@ struct ReaderHostView: UIViewControllerRepresentable {
 
         // MARK: 选字菜单
 
-        /// 长按选字后弹出的菜单：一级只放「翻译」与「标记」；「标记」点开才展开颜色调色板。
+        /// 长按选字后弹出的菜单：一级放「翻译」「问 AI」与「标记」；「标记」点开才展开颜色调色板。
+        ///
+        /// 选区会先扩展成完整一句话，并同步回 `textView.selectedRange`，
+        /// 让视觉选区与三个动作（翻译 / 问 AI / 高亮）用的是同一段文字。
         func textView(
             _ textView: UITextView,
             editMenuForTextIn range: NSRange,
             suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
             guard range.length > 0 else { return nil }
-            let selected = (textView.text as NSString).substring(with: range)
-            let selectedForTranslation = selected.trimmingCharacters(in: .whitespacesAndNewlines)
+            let string = textView.text ?? ""
+            let selectedRange = ReaderSentenceRange.expanded(range, in: string)
+            if selectedRange != range {
+                textView.selectedRange = selectedRange
+            }
+            let selected = (string as NSString).substring(with: selectedRange)
+            let selectedForAction = selected.trimmingCharacters(in: .whitespacesAndNewlines)
             let chapterRange = NSRange(
-                location: pageRange.location + range.location,
-                length: range.length
+                location: pageRange.location + selectedRange.location,
+                length: selectedRange.length
             )
             let translateAction = UIAction(
                 title: String(localized: "Translate"),
@@ -591,8 +635,18 @@ struct ReaderHostView: UIViewControllerRepresentable {
             ) { [weak self] _ in
                 guard let self else { return }
                 self.clearSelection()
-                if !selectedForTranslation.isEmpty {
-                    self.onTranslate?(selectedForTranslation)
+                if !selectedForAction.isEmpty {
+                    self.onTranslate?(selectedForAction)
+                }
+            }
+            let askAIAction = UIAction(
+                title: String(localized: "Ask AI"),
+                image: UIImage(systemName: "sparkles")
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.clearSelection()
+                if !selectedForAction.isEmpty {
+                    self.onAskAI?(selectedForAction)
                 }
             }
             let colorActions = highlightColorActions(selected: selected, chapterRange: chapterRange)
@@ -601,7 +655,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 image: UIImage(systemName: "highlighter"),
                 children: colorActions
             )
-            return UIMenu(children: [translateAction, highlightMenu])
+            return UIMenu(children: [translateAction, askAIAction, highlightMenu])
         }
 
         private func highlightColorActions(selected: String, chapterRange: NSRange) -> [UIAction] {

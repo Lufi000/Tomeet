@@ -14,8 +14,6 @@ struct HomeView: View {
     @State private var presentedListen: Book?
     /// 各书封面在全局坐标系中的位置，翻开动效据此从原位起飞。
     @State private var coverFrames: [UUID: CGRect] = [:]
-    /// 本次启动是否已经自动续读过 —— 保证一次启动只弹一次。
-    @State private var didAutoResume = false
     @State private var showImportDialog = false
     @State private var showFileImporter = false
 
@@ -78,7 +76,6 @@ struct HomeView: View {
         .onPreferenceChange(BookCoverFramePreferenceKey.self) { coverFrames = $0 }
         .onAppear {
             openReaderForSnapshotIfRequested()
-            resumeReadingIfNeeded()
             prewarmRecentBookIfNeeded()
         }
     }
@@ -191,23 +188,6 @@ struct HomeView: View {
 
     // MARK: - 动作
 
-    /// 启动后直接回到在读的那一页（Apple Books 的行为）。
-    ///
-    /// 每次启动只自动进一次：`didAutoResume` 挡住二次触发，所以关掉阅读器退回书架后
-    /// 不会又被弹进去。没有可续读的书就安静停在首页。
-    private func resumeReadingIfNeeded() {
-        guard !didAutoResume else { return }
-        didAutoResume = true
-        #if DEBUG
-        // 截屏钩子：停在首页，不自动进阅读器。
-        if ProcessInfo.processInfo.arguments.contains("--ui-snapshot-home") { return }
-        #endif
-        guard bookOpening.request == nil else { return }  // 截图钩子已经开了就不抢
-        guard let book = ResumeTarget.book(in: books) else { return }
-        // 冷启动时封面还没上报位置，不传原位坐标，避免封面从屏幕中央凭空长出。
-        bookOpening.open(book, from: nil)
-    }
-
     private func openBook(_ book: Book) {
         bookOpening.open(book, from: coverFrames[book.id])
     }
@@ -234,13 +214,21 @@ struct HomeView: View {
         )
     }
 
+    #if DEBUG
+    /// 一次进程只放行一次：SwiftUI 重新出现首页时会再次触发 `onAppear`，
+    /// 不加闸的话关掉阅读器回首页后 1.5 秒又会自动翻开最近的书。
+    @MainActor private static var didFireSnapshotReader = false
+    #endif
+
     /// 仅供截图验证：`xcrun simctl launch <udid> com.ivy.Tomeet --ui-snapshot-reader`
     /// 会直接打开在读第一本书的阅读器。
     private func openReaderForSnapshotIfRequested() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         guard args.contains("--ui-snapshot-reader"),
-              let first = carouselBooks.first else { return }
+              let first = carouselBooks.first,
+              !Self.didFireSnapshotReader else { return }
+        Self.didFireSnapshotReader = true
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
             // 仅供录屏验证：`--ui-snapshot-resume` 给书塞一个靠后的存档位置，验入场「快速翻到当前页」。

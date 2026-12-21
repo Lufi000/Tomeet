@@ -9,9 +9,13 @@ enum DiscoveryRecommendationService {
                          history: [DiscoveryHistoryItem],
                          themeNames: [String: String],
                          language: String,
-                         limit: Int = DiscoveryPrompt.recommendationLimit,
-                         secrets: SecretStoring = KeychainStore()) async throws -> [AIRecommendation] {
-        let chat = ProviderChatService.resolve(context: context, book: nil, secrets: secrets)
+                         limit: Int,
+                         secrets: SecretStoring? = nil) async throws -> [AIRecommendation] {
+        let chat = ProviderChatService.resolve(
+            context: context,
+            book: nil,
+            secrets: secrets ?? KeychainStore()
+        )
         return try await generate(
             using: chat,
             preference: preference,
@@ -27,7 +31,7 @@ enum DiscoveryRecommendationService {
                          history: [DiscoveryHistoryItem],
                          themeNames: [String: String],
                          language: String,
-                         limit: Int = DiscoveryPrompt.recommendationLimit) async throws -> [AIRecommendation] {
+                         limit: Int) async throws -> [AIRecommendation] {
         let prompt = DiscoveryPrompt.userMessage(
             preference: preference,
             history: history,
