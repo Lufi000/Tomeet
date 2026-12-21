@@ -93,6 +93,17 @@ struct ReaderView: View {
         }
         .task {
             #if DEBUG
+            guard ProcessInfo.processInfo.arguments.contains("--ui-snapshot-chrome") else { return }
+            try? await Task.sleep(for: .seconds(8))
+            toggleChrome()
+            try? await Task.sleep(for: .milliseconds(1500))
+            toggleChrome()
+            try? await Task.sleep(for: .milliseconds(1500))
+            toggleChrome()
+            #endif
+        }
+        .task {
+            #if DEBUG
             // 仅供录屏验证：`--ui-snapshot-close` 会在进阅读器几秒后自动按一次 ×。
             // 走的是和手指点**完全同一条路径**（真的 `bookClose` 回调），
             // 不然录到的「合书」就不是用户会看到的那一段。
@@ -226,7 +237,7 @@ struct ReaderView: View {
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
-                toolbarButton(icon: "paintbrush", label: "Themes & Settings") {
+                toolbarButton(icon: "textformat.size", label: "Themes & Settings") {
                     showThemes = true
                     scheduleChromeHide()
                 }
@@ -305,13 +316,9 @@ struct ReaderView: View {
             }
         case .ready:
             // 卷页要顶到屏幕四边（Apple Books 效果），但正文不能压到灵动岛/Home 指示条。
-            // 所以：分页用整屏尺寸，安全区作为额外内衬叠在用户边距之上。
+            // 分页用忽略安全区的整屏尺寸 + 窗口系统安全区：chrome 工具栏只是盖在上面的浮层，
+            // 点按显隐 chrome 不应改变页面尺寸/重新分页（否则正文会抖一下）。
             GeometryReader { proxy in
-                let insets = proxy.safeAreaInsets
-                let fullSize = CGSize(
-                    width: proxy.size.width + insets.leading + insets.trailing,
-                    height: proxy.size.height + insets.top + insets.bottom
-                )
                 ZStack {
                     if showChrome {
                         Text("\(viewModel.currentGlobalIndex + 1) of \(viewModel.totalPages)")
@@ -332,13 +339,21 @@ struct ReaderView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: showChrome)
                 .onAppear {
-                    viewModel.relayout(pageSize: fullSize, safeAreaInsets: currentSafeAreaInsets)
                     scheduleChromeHide()
                 }
-                .onChange(of: fullSize) { _, newSize in
-                    viewModel.relayout(pageSize: newSize, safeAreaInsets: currentSafeAreaInsets)
-                }
             }
+            .background(
+                GeometryReader { screen in
+                    Color.clear
+                        .onAppear {
+                            viewModel.relayout(pageSize: screen.size, safeAreaInsets: currentSafeAreaInsets)
+                        }
+                        .onChange(of: screen.size) { _, newSize in
+                            viewModel.relayout(pageSize: newSize, safeAreaInsets: currentSafeAreaInsets)
+                        }
+                }
+                .ignoresSafeArea()
+            )
         }
     }
 
