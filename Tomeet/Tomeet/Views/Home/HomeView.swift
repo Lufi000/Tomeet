@@ -10,6 +10,7 @@ struct HomeView: View {
 
     @Query private var books: [Book]
     @Environment(BookOpening.self) private var bookOpening
+    @Environment(\.modelContext) private var modelContext
     @State private var presentedListen: Book?
     /// 各书封面在全局坐标系中的位置，翻开动效据此从原位起飞。
     @State private var coverFrames: [UUID: CGRect] = [:]
@@ -78,6 +79,7 @@ struct HomeView: View {
         .onAppear {
             openReaderForSnapshotIfRequested()
             resumeReadingIfNeeded()
+            prewarmRecentBookIfNeeded()
         }
     }
 
@@ -215,6 +217,21 @@ struct HomeView: View {
         let ids = Set(currentBooks.map(\.id))
         bookOpening.closeIfDeleted(existingIDs: ids)
         if let book = presentedListen, !ids.contains(book.id) { presentedListen = nil }
+    }
+
+    /// 预热最近在读的书：解析/分页挪到首页出现时的后台，点开阅读器直接命中缓存。
+    private func prewarmRecentBookIfNeeded() {
+        guard let book = books
+            .filter({ $0.format == .epub && ($0.currentLocation != nil || $0.readingProgress > 0) })
+            .max(by: { ($0.lastOpenedDate ?? .distantPast) < ($1.lastOpenedDate ?? .distantPast) })
+        else { return }
+        let settings = ReaderSettings.fetchOrCreate(in: modelContext)
+        ReaderViewModel.prewarm(
+            book: book,
+            settings: settings,
+            pageSize: UIScreen.current?.bounds.size ?? .zero,
+            safeAreaInsets: ContentInsets(UIWindowScene.currentSafeAreaInsets)
+        )
     }
 
     /// 仅供截图验证：`xcrun simctl launch <udid> com.ivy.Tomeet --ui-snapshot-reader`

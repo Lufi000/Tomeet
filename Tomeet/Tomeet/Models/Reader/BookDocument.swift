@@ -42,7 +42,7 @@ struct ImageRef: Sendable, Equatable {
     }
 }
 
-/// 书中一个块：标题（h1–h6）/ 段落 / 引文 / 插图。
+/// 书中一个块：标题（h1–h6）/ 段落 / 引文 / 图注 / 列表项 / 插图。
 ///
 /// case 带 `runs:` 标签是为了让下面的便捷工厂（`paragraph(_:)` 等）与 case 构造器共存 ——
 /// 大量既有代码和测试用 `.paragraph("文本")` 构造，保留它们就不必改 28 处调用点。
@@ -50,6 +50,9 @@ enum Block: Sendable, Equatable {
     case heading(level: Int, runs: [InlineRun])
     case paragraph(runs: [InlineRun])
     case quote(runs: [InlineRun])
+    case caption(runs: [InlineRun])
+    /// 列表项。`marker` 只参与渲染，**不进入正文串** —— 保证字符偏移与旧版一致。
+    case listItem(runs: [InlineRun], marker: String, level: Int)
     case image(ImageRef)
 
     // MARK: - 便捷构造（纯文本，无强调/锚点）
@@ -66,12 +69,24 @@ enum Block: Sendable, Equatable {
         .quote(runs: [InlineRun(text)])
     }
 
+    static func caption(_ text: String) -> Block {
+        .caption(runs: [InlineRun(text)])
+    }
+
+    static func listItem(_ text: String, marker: String = "•", level: Int = 0) -> Block {
+        .listItem(runs: [InlineRun(text)], marker: marker, level: level)
+    }
+
     // MARK: - 文本投影
 
     /// 内联片段。图片块没有 run（它在正文里只占一个 U+FFFC）。
     var runs: [InlineRun] {
         switch self {
-        case let .heading(_, runs), let .paragraph(runs), let .quote(runs):
+        case let .heading(_, runs),
+             let .paragraph(runs),
+             let .quote(runs),
+             let .caption(runs),
+             let .listItem(runs, _, _):
             return runs
         case .image:
             return []
@@ -84,7 +99,11 @@ enum Block: Sendable, Equatable {
     /// 占用的字符一致，这样「纯文本长度」和「渲染后长度」永远相等。
     var text: String {
         switch self {
-        case let .heading(_, runs), let .paragraph(runs), let .quote(runs):
+        case let .heading(_, runs),
+             let .paragraph(runs),
+             let .quote(runs),
+             let .caption(runs),
+             let .listItem(runs, _, _):
             return runs.map(\.text).joined()
         case .image:
             return "\u{FFFC}"

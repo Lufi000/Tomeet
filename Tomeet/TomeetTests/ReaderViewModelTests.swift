@@ -86,6 +86,34 @@ struct ReaderViewModelTests {
     }
 
     @MainActor
+    @Test func reopeningRecentBookUsesCachedSessionWithoutLoading() async throws {
+        let book = Book(title: "VM Sample", author: "A", format: .epub)
+        book.sourceFileName = "fixture"
+        let (first, root) = try makeFixtureViewModel(book: book)
+        first.apply(settings: ReaderSettings(theme: .paper))
+        await first.loadBook(pageSize: CGSize(width: 390, height: 700))
+        var waited = 0
+        while first.phase != .ready && waited < 100 {
+            try await Task.sleep(for: .milliseconds(20))
+            waited += 1
+        }
+        try #require(first.phase == .ready)
+
+        // 同一本书再次打开：命中「最近在读」缓存，同步就绪，不再进 loading 翻空白页。
+        let again = ReaderViewModel(book: book, provider: { _ in root })
+        again.apply(settings: ReaderSettings(theme: .paper))
+        again.loadBook(pageSize: CGSize(width: 390, height: 700))
+        #expect(again.phase == .ready, "缓存命中应直接 ready")
+        #expect(again.totalPages == first.totalPages)
+
+        // 换主题不参与分页 key：依然命中缓存，渲染层按角色重上墨色。
+        let themed = ReaderViewModel(book: book, provider: { _ in root })
+        themed.apply(settings: ReaderSettings(theme: .ink))
+        themed.loadBook(pageSize: CGSize(width: 390, height: 700))
+        #expect(themed.phase == .ready, "换主题后重开也应命中分页缓存")
+    }
+
+    @MainActor
     @Test func missingSourceFailsWithMessage() async {
         let book = Book(title: "No Source", author: "A", format: .epub)
         book.sourceFileName = "nonexistent"

@@ -4,6 +4,7 @@ import UIKit
 /// 单页卷页翻页宿主：ReaderPagerController（Metal 卷页）+ Coordinator（状态/页面缓存/快照）。
 struct ReaderHostView: UIViewControllerRepresentable {
     let viewModel: ReaderViewModel
+    var curlTransition: BookCurlTransition?
     var onToggleChrome: (() -> Void)?
     var onTranslate: ((String) -> Void)?
     /// 点击脚注角标：返回 true 表示已处理（例如弹注文面板），false 则退回跳转锚点。
@@ -12,6 +13,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(
             viewModel: viewModel,
+            curlTransition: curlTransition,
             onToggleChrome: onToggleChrome,
             onTranslate: onTranslate,
             onNote: onNote
@@ -22,14 +24,17 @@ struct ReaderHostView: UIViewControllerRepresentable {
         let pager = ReaderPagerController()
         pager.delegate = context.coordinator
         context.coordinator.pager = pager
+        pager.attach(transition: context.coordinator.curlTransition)
         return pager
     }
 
     func updateUIViewController(_ pager: ReaderPagerController, context: Context) {
         context.coordinator.viewModel = viewModel
+        context.coordinator.curlTransition = curlTransition
         context.coordinator.onToggleChrome = onToggleChrome
         context.coordinator.onTranslate = onTranslate
         context.coordinator.onNote = onNote
+        pager.attach(transition: curlTransition)
         context.coordinator.applyThemeIfNeeded()
         context.coordinator.reconcile(pager)
     }
@@ -39,6 +44,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, ReaderPagerDelegate {
         var viewModel: ReaderViewModel
+        var curlTransition: BookCurlTransition?
         var onToggleChrome: (() -> Void)?
         var onTranslate: ((String) -> Void)?
         var onNote: ((String) -> Bool)?
@@ -55,11 +61,13 @@ struct ReaderHostView: UIViewControllerRepresentable {
 
         init(
             viewModel: ReaderViewModel,
+            curlTransition: BookCurlTransition? = nil,
             onToggleChrome: (() -> Void)? = nil,
             onTranslate: ((String) -> Void)? = nil,
             onNote: ((String) -> Bool)? = nil
         ) {
             self.viewModel = viewModel
+            self.curlTransition = curlTransition
             self.onToggleChrome = onToggleChrome
             self.onTranslate = onTranslate
             self.onNote = onNote
@@ -95,7 +103,15 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 shownGlobalIndex = nil
                 pager.invalidateTextures()
             }
-            guard viewModel.phase == .ready else { return }
+            switch viewModel.phase {
+            case .loading:
+                return
+            case .failed:
+                pager.contentFailed()
+                return
+            case .ready:
+                break
+            }
             let target = viewModel.currentGlobalIndex
             guard target >= 0, target < viewModel.totalPages else { return }
             if let shown = shownGlobalIndex {
@@ -115,24 +131,22 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 }
             } else {
                 shownGlobalIndex = target
-                if let viewController = page(for: target) {
-                    pager.showPage(viewController, at: target)
-                }
-                scheduleEntranceIfNeeded(on: pager, target: target)
+                let plan = entrancePlanIfNeeded(target: target)
+                // 交给 pager 决定何时露出真实页面：封面还没卷开/还在 loading 翻页时先排队。
+                pager.deliverContent(initialIndex: target, entrancePlan: plan)
                 runCurlSnapshotDemoIfNeeded(on: pager, startIndex: target)
             }
             trimCache(around: target)
         }
 
-        /// 重新进入阅读（有存档位置）时：快速连翻几页，减速停在当前页。
-        private func scheduleEntranceIfNeeded(on pager: ReaderPagerController, target: Int) {
-            guard !hasPlayedEntrance else { return }
+        /// 重新进入阅读（有存档位置）时：扇形连翻几页落到当前页；当前就在首页时不需要过渡。
+        private func entrancePlanIfNeeded(target: Int) -> EntranceRifflePlan? {
+            guard !hasPlayedEntrance else { return nil }
             hasPlayedEntrance = true
             guard viewModel.hasRestoredLocation,
-                  !UIAccessibility.isReduceMotionEnabled,
-                  let plan = EntranceRifflePlan.plan(target: target)
-            else { return }
-            pager.setPendingEntrance(plan)
+                  !UIAccessibility.isReduceMotionEnabled
+            else { return nil }
+            return EntranceRifflePlan.plan(target: target)
         }
 
         /// 仅供录屏验证：`--ui-snapshot-curl` 就绪后自动向前翻三页，用来看卷页渲染。
@@ -203,6 +217,10 @@ struct ReaderHostView: UIViewControllerRepresentable {
             page(for: index)
         }
 
+        func pager(_ pager: ReaderPagerController, coverImageWith size: CGSize, scale: CGFloat) -> UIImage? {
+            BookCoverArtwork.fullScreenCoverImage(for: viewModel.book, size: size, scale: scale)
+        }
+
         func pager(
             _ pager: ReaderPagerController,
             snapshotImageFor index: Int,
@@ -221,8 +239,10 @@ struct ReaderHostView: UIViewControllerRepresentable {
             // 统一用标准 RGB 8-bit：宽色域/扩展范围位图 MTKTextureLoader 会拒绝。
             format.preferredRange = .standard
             let renderer = UIGraphicsImageRenderer(size: size, format: format)
-            return renderer.image { _ in
-                pageVC.view.drawHierarchy(in: rect, afterScreenUpdates: true)
+            return renderer.image { context in
+                // 直接渲染图层树：同步出图、不用等屏幕提交。drawHierarchy 每张要上百毫秒，
+                // 入场动画会因此在静态页面上干等近一秒。
+                pageVC.view.layer.render(in: context.cgContext)
             }
         }
 
@@ -318,8 +338,10 @@ struct ReaderHostView: UIViewControllerRepresentable {
 
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
-            quoteRules.color = UIColor(theme.textColor).withAlphaComponent(ChapterPager.quoteRuleOpacity)
-            quoteRules.rects = quoteRuleRects()
+            quoteRules.color = ChapterPager.quoteRuleColor(for: theme)
+            quoteRules.backgroundFillColor = ChapterPager.quoteBackgroundColor(for: theme)
+            quoteRules.markerColor = ChapterPager.listMarkerColor(for: theme)
+            applyDecorations()
             guard let header else { return }
             // 竖线从标题首行顶端画到末行底端，宽度与槽宽都取自分页端。
             titleRule.frame = CGRect(
@@ -336,58 +358,116 @@ struct ReaderHostView: UIViewControllerRepresentable {
             )
         }
 
-        /// 引文竖线的位置：本页每一段引文的行片段并入一个矩形，画在缩进槽里。
+        /// 页内装饰：引文竖线与淡底色、列表项标记。
         ///
-        /// 用**和分页同一套引擎**（TextKit 1 + 同样的容器尺寸）重量一遍这一页，
-        /// 而不是问 `textView.layoutManager` 要几何 —— 后者报出来的和真正画在屏上的
-        /// 不是一回事（分页/上屏字体那个 bug 就是这么藏了很久的）。
-        private func quoteRuleRects() -> [CGRect] {
+        /// 几何直接取 `textView.selectionRects` —— 它和上屏文字走同一套 TextKit 2 布局。
+        /// 以前用 TextKit 1 的 `NSLayoutManager` 重排一遍；图文混排页的段间距在两套引擎下
+        /// 会累计出十几 pt 偏差，引文竖线和列表符号会整体飘到文字上方。
+        private func applyDecorations() {
             let text = textView.attributedText ?? NSAttributedString()
             let fullRange = NSRange(location: 0, length: text.length)
-            guard fullRange.length > 0 else { return [] }
-            var hasQuote = false
-            text.enumerateAttribute(.tomeetQuote, in: fullRange) { value, _, stop in
-                if value != nil {
-                    hasQuote = true
-                    stop.pointee = true
-                }
+            guard fullRange.length > 0 else {
+                quoteRules.rects = []
+                quoteRules.backgroundRects = []
+                quoteRules.listMarkers = []
+                return
             }
-            guard hasQuote else { return [] }
+
+            var hasQuote = false
+            var hasListMarker = false
+            text.enumerateAttributes(in: fullRange, options: []) { attributes, _, stop in
+                if attributes[.tomeetQuote] != nil { hasQuote = true }
+                if attributes[.tomeetListMarker] != nil { hasListMarker = true }
+                if hasQuote && hasListMarker { stop.pointee = true }
+            }
+            guard hasQuote || hasListMarker else {
+                quoteRules.rects = []
+                quoteRules.backgroundRects = []
+                quoteRules.listMarkers = []
+                return
+            }
 
             let pageInsets = textView.textContainerInset
-            let storage = NSTextStorage(attributedString: text)
-            let manager = NSLayoutManager()
-            storage.addLayoutManager(manager)
-            let container = NSTextContainer(size: CGSize(
-                width: max(1, view.bounds.width - pageInsets.left - pageInsets.right),
-                height: max(1, view.bounds.height - pageInsets.top - pageInsets.bottom)
-            ))
-            container.lineFragmentPadding = 0
-            manager.addTextContainer(container)
-            manager.ensureLayout(for: container)
+            let contentWidth = max(1, view.bounds.width - pageInsets.left - pageInsets.right)
 
-            var rects: [CGRect] = []
-            text.enumerateAttribute(.tomeetQuote, in: fullRange) { value, range, _ in
-                guard value != nil else { return }
-                let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-                var glyph = glyphs.location
-                let end = NSMaxRange(glyphs)
-                var union = CGRect.null
-                while glyph < end {
-                    var lineRange = NSRange(location: 0, length: 0)
-                    union = union.union(manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &lineRange))
-                    guard lineRange.length > 0 else { break }
-                    glyph = NSMaxRange(lineRange)
+            var ruleRects: [CGRect] = []
+            var backgroundRects: [CGRect] = []
+            if hasQuote {
+                text.enumerateAttribute(.tomeetQuote, in: fullRange) { value, range, _ in
+                    guard value != nil else { return }
+                    let rects = selectionRects(for: range)
+                    guard let top = rects.map(\.minY).min(),
+                          let bottom = rects.map(\.maxY).max()
+                    else { return }
+                    ruleRects.append(CGRect(
+                        x: pageInsets.left + ChapterPager.quoteRuleInset,
+                        y: top,
+                        width: ChapterPager.quoteRuleWidth,
+                        height: bottom - top
+                    ))
+                    let verticalPadding = ChapterPager.quoteBackgroundVerticalPadding
+                    backgroundRects.append(CGRect(
+                        x: pageInsets.left + ChapterPager.quoteBackgroundInset,
+                        y: top - verticalPadding,
+                        width: max(0, contentWidth - ChapterPager.quoteBackgroundInset * 2),
+                        height: (bottom - top) + verticalPadding * 2
+                    ))
                 }
-                guard !union.isNull else { return }
-                rects.append(CGRect(
-                    x: pageInsets.left + ChapterPager.quoteRuleInset,
-                    y: pageInsets.top + union.minY,
-                    width: ChapterPager.quoteRuleWidth,
-                    height: union.height
-                ))
             }
-            return rects
+
+            var markers: [QuoteRuleView.ListMarker] = []
+            if hasListMarker {
+                text.enumerateAttribute(.tomeetListMarker, in: fullRange) { value, range, _ in
+                    guard let marker = value as? String, !marker.isEmpty, range.length > 0 else { return }
+                    guard let firstRect = selectionRects(for: range).first else { return }
+                    let attributes = text.attributes(at: range.location, effectiveRange: nil)
+                    guard let font = attributes[.font] as? UIFont else { return }
+                    // 选区矩形比行片段上下各多约 1pt；减掉后得到真实基线，与正文基线对齐。
+                    let baselineY = firstRect.maxY + font.descender - 1
+                    let isBullet = marker == "•" || marker == "◦"
+                    if isBullet {
+                        let radius = font.pointSize * 0.10
+                        markers.append(QuoteRuleView.ListMarker(
+                            text: marker,
+                            font: font,
+                            origin: CGPoint(
+                                x: firstRect.minX - ChapterPager.listMarkerGap - radius,
+                                y: baselineY - font.pointSize * 0.34
+                            ),
+                            isBullet: true,
+                            radius: radius
+                        ))
+                    } else {
+                        let size = (marker as NSString).size(withAttributes: [.font: font])
+                        markers.append(QuoteRuleView.ListMarker(
+                            text: marker,
+                            font: font,
+                            origin: CGPoint(
+                                x: firstRect.minX - ChapterPager.listMarkerGap - size.width,
+                                y: baselineY - font.ascender
+                            ),
+                            isBullet: false,
+                            radius: .zero
+                        ))
+                    }
+                }
+            }
+
+            quoteRules.rects = ruleRects
+            quoteRules.backgroundRects = backgroundRects
+            quoteRules.listMarkers = markers
+        }
+
+        /// 字符区间在**实际屏幕布局**里的逐行矩形（textView 坐标系）。
+        private func selectionRects(for range: NSRange) -> [CGRect] {
+            guard range.location != NSNotFound, range.length > 0,
+                  let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
+                  let end = textView.position(from: start, offset: range.length),
+                  let textRange = textView.textRange(from: start, to: end)
+            else { return [] }
+            return textView.selectionRects(for: textRange)
+                .map(\.rect)
+                .filter { !$0.isNull && $0.width > 0 && $0.height > 0 }
         }
 
         #if DEBUG
@@ -553,7 +633,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
             overrideUserInterfaceStyle = newTheme.isDark ? .dark : .light
             textView.backgroundColor = UIColor(newTheme.backgroundColor)
             titleRule.backgroundColor = UIColor(newTheme.accentColor)
-            quoteRules.color = UIColor(newTheme.textColor).withAlphaComponent(ChapterPager.quoteRuleOpacity)
+            quoteRules.color = ChapterPager.quoteRuleColor(for: newTheme)
+            quoteRules.backgroundFillColor = ChapterPager.quoteBackgroundColor(for: newTheme)
+            quoteRules.markerColor = ChapterPager.listMarkerColor(for: newTheme)
             guard didChange else { return }
             // 只重上墨色：文字、标题仍是原来那份排版，不触发重新分页。
             if let attributed = textView.attributedText, attributed.length > 0 {
@@ -687,10 +769,19 @@ private final class SnapshotEditMenuDelegate: NSObject, UIEditMenuInteractionDel
 }
 #endif
 
-/// 引文左侧竖线。一页上可能有零到多段引文，用一个视图一次画完，
-/// 不为一根线各建一个视图 —— 页视图是复用缓存的重对象。
+/// 引文左侧竖线、引文淡淡底色与列表项目符号。一页可能有零到多处，
+/// 用一个视图一次画完，不为每处各建一个视图 —— 页视图是复用缓存的重对象。
 @MainActor
 final class QuoteRuleView: UIView {
+    struct ListMarker {
+        let text: String
+        let font: UIFont
+        /// 文本标记为绘制原点（左上角）；圆点标记为圆心。
+        let origin: CGPoint
+        let isBullet: Bool
+        let radius: CGFloat
+    }
+
     /// 竖线矩形（本视图坐标系）。
     var rects: [CGRect] = [] {
         didSet { if rects != oldValue { setNeedsDisplay() } }
@@ -698,12 +789,52 @@ final class QuoteRuleView: UIView {
     var color: UIColor = .clear {
         didSet { if color != oldValue { setNeedsDisplay() } }
     }
+    /// 引文整块淡底色矩形。
+    var backgroundRects: [CGRect] = [] {
+        didSet { if backgroundRects != oldValue { setNeedsDisplay() } }
+    }
+    var backgroundFillColor: UIColor = .clear {
+        didSet { if backgroundFillColor != oldValue { setNeedsDisplay() } }
+    }
+    /// 列表项项目符号（画在悬挂缩进槽里，不占正文字符）。
+    var listMarkers: [ListMarker] = [] {
+        didSet { setNeedsDisplay() }
+    }
+    var markerColor: UIColor = .clear {
+        didSet { if markerColor != oldValue { setNeedsDisplay() } }
+    }
 
     override func draw(_ rect: CGRect) {
-        guard !rects.isEmpty else { return }
-        color.setFill()
-        for rule in rects {
-            UIBezierPath(rect: rule).fill()
+        if !backgroundRects.isEmpty {
+            backgroundFillColor.setFill()
+            for background in backgroundRects {
+                UIBezierPath(rect: background).fill()
+            }
+        }
+        if !rects.isEmpty {
+            color.setFill()
+            for rule in rects {
+                UIBezierPath(rect: rule).fill()
+            }
+        }
+        for marker in listMarkers {
+            if marker.isBullet {
+                markerColor.setFill()
+                UIBezierPath(ovalIn: CGRect(
+                    x: marker.origin.x - marker.radius,
+                    y: marker.origin.y - marker.radius,
+                    width: marker.radius * 2,
+                    height: marker.radius * 2
+                )).fill()
+            } else {
+                (marker.text as NSString).draw(
+                    at: marker.origin,
+                    withAttributes: [
+                        .font: marker.font,
+                        .foregroundColor: markerColor,
+                    ]
+                )
+            }
         }
     }
 }

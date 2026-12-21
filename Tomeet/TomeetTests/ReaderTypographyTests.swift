@@ -66,5 +66,27 @@ struct ReaderTypographyTests {
         #expect(ChapterPager.quoteRuleOpacity >= 0.7, "左边线要更实")
         #expect(ChapterPager.quoteInkOpacity <= 0.65, "引文文字要更浅")
         #expect(ChapterPager.quoteRuleInset + ChapterPager.quoteRuleWidth < ChapterPager.quoteTextIndent)
+        #expect(ChapterPager.quoteInkOpacity(for: .ink) < ChapterPager.quoteInkOpacity,
+                "深色主题下引文墨色再弱一档，但仍保持可读对比度")
+        #expect(ChapterPager.quoteInkOpacity(for: .original) == ChapterPager.quoteInkOpacity)
+    }
+
+    @Test func headingLevelsHaveDistinctSizes() throws {
+        let book = BookDocument(title: "T", author: nil, language: "zh", chapters: [
+            Chapter(id: "c", title: "C", blocks: (1...6).map { level in
+                .heading(level: level, text: "标题\(level)")
+            })
+        ])
+        let page = try #require(ChapterPager.paginate(book: book, context: context).first?.pages.first)
+        let ns = page.text.string as NSString
+        let sizes: [CGFloat] = try (1...6).map { level in
+            let range = ns.range(of: "标题\(level)")
+            let font = try #require(page.text.attribute(.font, at: range.location, effectiveRange: nil) as? UIFont)
+            return font.pointSize
+        }
+        #expect(Set(sizes).count == 6, "h1–h6 字号应逐级不同，实际 \(sizes)")
+        for index in 1..<sizes.count {
+            #expect(sizes[index - 1] > sizes[index], "标题层级应逐级变小，实际 \(sizes)")
+        }
     }
 }

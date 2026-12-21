@@ -504,7 +504,16 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
         case heading(level: Int)
         case paragraph
         case quote
+        case caption
+        case listItem(marker: String, level: Int)
     }
+
+    /// 列表嵌套栈：`<ol>` 维护自动编号，`<ul>` 只提供层级。
+    private struct ListState {
+        let ordered: Bool
+        var nextIndex: Int = 1
+    }
+    private var listStack: [ListState] = []
 
     private static let skippedElements: Set<String> = ["script", "style"]
     private static let paragraphLikeElements: Set<String> = [
@@ -587,9 +596,28 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             return
         }
 
+        if name == "ol" || name == "ul" {
+            listStack.append(ListState(ordered: name == "ol"))
+            return
+        }
+
         if currentBlockType == nil {
             if name == "blockquote" {
                 currentBlockType = .quote
+                currentBlockOpener = name
+            } else if name == "li" {
+                let level = max(0, listStack.count - 1)
+                let marker: String
+                if let index = listStack.indices.last, listStack[index].ordered {
+                    marker = "\(listStack[index].nextIndex)."
+                    listStack[index].nextIndex += 1
+                } else {
+                    marker = "•"
+                }
+                currentBlockType = .listItem(marker: marker, level: level)
+                currentBlockOpener = name
+            } else if Self.isCaptionElement(name: name, attributes: attributeDict) {
+                currentBlockType = .caption
                 currentBlockOpener = name
             } else if Self.paragraphLikeElements.contains(name) {
                 currentBlockType = .paragraph
@@ -812,6 +840,10 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             _ = emphasisStack.popLast()
         }
 
+        if name == "ol" || name == "ul", !listStack.isEmpty {
+            listStack.removeLast()
+        }
+
         if name == currentBlockOpener {
             flushCurrentBlock()
         }
@@ -829,6 +861,57 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
         case "h6": return 6
         default: return nil
         }
+    }
+
+    /// 图注元素的识别：
+    /// - 语义标签 `<figcaption>` / `<caption>`；
+    /// - `class` / `epub:type` / `role` 含 `caption`（覆盖 `class="caption"`、`ebm_caption0`、`figure-caption` 等）；
+    /// - Gutenberg 常见的图容器 `class="fig"` / `figcenter` / `figleft` / `figright`；
+    /// - `span.caption`（有的书把图注放在图片后面的独立 span 里）。
+    private static func isCaptionElement(name: String, attributes: [String: String]) -> Bool {
+        if name == "figcaption" || name == "caption" { return true }
+        for (key, value) in attributes {
+            let k = key.lowercased()
+            let lowered = value.lowercased()
+            guard k == "class" || k == "role" || k.hasSuffix(":type") else { continue }
+            for token in lowered.split(whereSeparator: { $0.isWhitespace }) {
+                let token = String(token)
+                if token.contains("caption") { return true }
+                if k == "class", name != "span", token.hasPrefix("fig") { return true }
+                if k.hasSuffix(":type"), token == "figure" { return true }
+            }
+        }
+        return false
+    }
+
+    /// 图片紧邻的普通段落若以「图 1.3 …」「Figure 2 …」这类图号开头，视为图注。
+    ///
+    /// 只按稳定前缀判断并限制长度，避免把普通正文误判成图注；
+    /// 只改变块的语义类型，**不动任何字符**。
+    private static func looksLikeImageCaption(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 400 else { return false }
+        let lower = trimmed.lowercased()
+
+        if lower.hasPrefix("图") || lower.hasPrefix("圖") {
+            let rest = lower.dropFirst().trimmingCharacters(in: .whitespaces)
+            if let first = rest.first,
+               first.isNumber || "一二三四五六七八九十百零〇：:".contains(first) {
+                return true
+            }
+            if rest.hasPrefix("注") || rest.hasPrefix("註") {
+                return rest.dropFirst().trimmingCharacters(in: .whitespaces).hasPrefix("：")
+                    || rest.dropFirst().trimmingCharacters(in: .whitespaces).hasPrefix(":")
+            }
+            return false
+        }
+
+        let prefixes = ["figure", "fig.", "fig ", "illustration", "plate", "chart", "diagram", "map", "table"]
+        for prefix in prefixes where lower.hasPrefix(prefix) {
+            let rest = lower.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+            return rest.first?.isNumber == true
+        }
+        return false
     }
 
     private func flushCurrentBlock() {
@@ -872,9 +955,18 @@ private final nonisolated class ChapterDelegate: NSObject, XMLParserDelegate {
             if firstHeadingText == nil, !text.isEmpty { firstHeadingText = text }
             blocks.append(.heading(level: level, runs: runs))
         case .paragraph:
-            blocks.append(.paragraph(runs: runs))
+            let text = runs.map(\.text).joined()
+            if let last = blocks.last, last.isImage, Self.looksLikeImageCaption(text) {
+                blocks.append(.caption(runs: runs))
+            } else {
+                blocks.append(.paragraph(runs: runs))
+            }
         case .quote:
             blocks.append(.quote(runs: runs))
+        case .caption:
+            blocks.append(.caption(runs: runs))
+        case let .listItem(marker, level):
+            blocks.append(.listItem(runs: runs, marker: marker, level: level))
         }
     }
 }

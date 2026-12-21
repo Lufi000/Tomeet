@@ -59,6 +59,77 @@ struct PageCurlPlanTests {
         #expect(far < 0.5)
     }
 
+    // MARK: - 手指跟手
+
+    @Test func fingerCurlIsFlatAtTheOuterEdge() {
+        let size = CGSize(width: 400, height: 800)
+        let forward = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 400, y: 400), size: size, direction: .forward
+        )
+        #expect(abs(forward.progress) < 0.001)
+        #expect(forward.tilt == 0)
+
+        let backward = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 0, y: 400), size: size, direction: .backward
+        )
+        #expect(abs(backward.progress) < 0.001)
+    }
+
+    @Test func fingerCurlProgressFollowsFingerHorizontally() {
+        let size = CGSize(width: 400, height: 800)
+        let middle = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 200, y: 400), size: size, direction: .forward
+        )
+        #expect(abs(middle.progress - 0.5) < 0.001)
+
+        let farLeft = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 0, y: 400), size: size, direction: .forward
+        )
+        #expect(abs(farLeft.progress - 1) < 0.001)
+
+        // 手指往回拖：卷起的纸页能原样展开。
+        let draggedBack = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 300, y: 400), size: size, direction: .forward
+        )
+        #expect(draggedBack.progress < middle.progress)
+    }
+
+    @Test func fingerCurlTiltsTowardTheFingerSide() {
+        let size = CGSize(width: 400, height: 800)
+        let bottom = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 400, y: 760), size: size, direction: .forward
+        )
+        #expect(bottom.tilt < 0)
+        let top = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 400, y: 40), size: size, direction: .forward
+        )
+        #expect(top.tilt > 0)
+        let bottomBack = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 0, y: 760), size: size, direction: .backward
+        )
+        #expect(bottomBack.tilt > 0)
+    }
+
+    @Test func fingerAtTheCornerIsStillFlat() {
+        let size = CGSize(width: 400, height: 800)
+        let corner = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 400, y: 800), size: size, direction: .forward
+        )
+        #expect(corner.progress < 0.01, "指尖在纸角时折痕正好穿过纸角，页面还没卷起")
+    }
+
+    @Test func fingerCurlClampsOutsideThePage() {
+        let size = CGSize(width: 400, height: 800)
+        let farRight = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: 900, y: 400), size: size, direction: .forward
+        )
+        #expect(farRight.progress == 0)
+        let farLeft = PageTurnMotion.fingerCurl(
+            point: CGPoint(x: -500, y: 400), size: size, direction: .forward
+        )
+        #expect(farLeft.progress == 1)
+    }
+
     // MARK: - 入场快速翻页计划
 
     @Test func entrancePlanSkippedOnFirstPage() {
@@ -67,33 +138,60 @@ struct PageCurlPlanTests {
 
     @Test func entrancePlanEndsOnTargetPage() throws {
         let plan = try #require(EntranceRifflePlan.plan(target: 6))
-        #expect(plan.steps.count == 3)
-        #expect(plan.steps.last?.toPage == 6)
-        for (index, step) in plan.steps.enumerated() {
-            #expect(step.toPage == step.fromPage + 1)
+        #expect(plan.sheets.count == 3)
+        #expect(plan.basePage == 6)
+        #expect(plan.sheets.last?.toPage == 6)
+        for (index, sheet) in plan.sheets.enumerated() {
+            #expect(sheet.toPage == sheet.fromPage + 1)
             if index > 0 {
-                #expect(step.fromPage == plan.steps[index - 1].toPage)
+                #expect(sheet.fromPage == plan.sheets[index - 1].toPage)
             }
         }
     }
 
-    @Test func entrancePlanDecelerates() throws {
+    @Test func entrancePlanFansOutOverlappingSheets() throws {
         let plan = try #require(EntranceRifflePlan.plan(target: 6))
-        let durations = plan.steps.map(\.duration)
-        #expect(durations == durations.sorted())
-        #expect(durations.last! > durations.first!, "最后一页要慢下来，才有落到当前页的停顿感")
+        #expect(plan.sheets[0].delay < plan.sheets[1].delay)
+        #expect(plan.sheets[1].delay < plan.sheets[2].delay)
+        // 中间某一刻三张纸同时都在翻，进度从先翻的到后翻的依次递减 —— 扇形错开。
+        let mid = plan.totalDuration * 0.45
+        let first = plan.progress(at: mid, sheetAt: 0)
+        let second = plan.progress(at: mid, sheetAt: 1)
+        let third = plan.progress(at: mid, sheetAt: 2)
+        #expect(first > second && second > third && third > 0)
+        #expect(first < 1)
     }
 
-    @Test func entrancePlanUsesFewerStepsNearStart() throws {
+    @Test func entrancePlanSettlesEverythingAtEnd() throws {
+        let plan = try #require(EntranceRifflePlan.plan(target: 6))
+        for index in plan.sheets.indices {
+            #expect(plan.progress(at: plan.totalDuration, sheetAt: index) == 1)
+        }
+        #expect(plan.progress(at: 0, sheetAt: 0) == 0)
+        #expect(plan.progress(at: 0, sheetAt: 2) == 0)
+    }
+
+    @Test func entrancePlanStartsFrontLoaded() throws {
+        let plan = try #require(EntranceRifflePlan.plan(target: 6))
+        let quarter = plan.progress(at: plan.sheets[0].duration * 0.25, sheetAt: 0)
+        let half = plan.progress(at: plan.sheets[0].duration * 0.5, sheetAt: 0)
+        #expect(quarter > 0.5, "ease-out：一上来就走得快")
+        #expect(half > quarter)
+        #expect(plan.progress(at: plan.sheets[0].duration, sheetAt: 0) == 1)
+    }
+
+    @Test func entrancePlanUsesFewerSheetsNearStart() throws {
         let one = try #require(EntranceRifflePlan.plan(target: 1))
-        #expect(one.steps.count == 1)
-        #expect(one.steps[0].fromPage == 0)
-        #expect(one.steps[0].toPage == 1)
+        #expect(one.sheets.count == 1)
+        #expect(one.sheets[0].fromPage == 0)
+        #expect(one.sheets[0].toPage == 1)
+        #expect(one.basePage == 1)
 
         let two = try #require(EntranceRifflePlan.plan(target: 2))
-        #expect(two.steps.count == 2)
-        #expect(two.steps.first?.fromPage == 0)
-        #expect(two.steps.last?.toPage == 2)
+        #expect(two.sheets.count == 2)
+        #expect(two.sheets.first?.fromPage == 0)
+        #expect(two.sheets.last?.toPage == 2)
+        #expect(two.basePage == 2)
     }
 
     @Test func entrancePlanStaysShortEnoughToNotDelayReading() throws {

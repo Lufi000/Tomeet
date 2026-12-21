@@ -9,34 +9,144 @@ struct NoteView: View {
     @Query(sort: \Reflection.date, order: .reverse) private var reflections: [Reflection]
 
     @State private var showsReflectionSheet = false
+    @State private var displayMode: NoteDisplayMode = NoteDisplayPreferences.mode()
+    @State private var reviewSession = ReviewSession()
+
+    #if DEBUG
+    @Environment(\.modelContext) private var context
+    @State private var appliedSnapshotHooks = false
+    #endif
 
     var body: some View {
         NavigationStack {
             Group {
-                if groups.isEmpty {
-                    emptyState
-                } else {
-                    noteList
+                switch displayMode {
+                case .list:
+                    if groups.isEmpty {
+                        emptyState
+                    } else {
+                        noteList
+                    }
+                case .cards:
+                    ReviewCardsView(
+                        session: $reviewSession,
+                        canWriteReflection: !books.isEmpty,
+                        onWriteReflection: { showsReflectionSheet = true }
+                    )
                 }
             }
             .background(Theme.groupedCanvas)
-            .navigationTitle("Note")
+            .navigationTitle(navigationTitle)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsReflectionSheet = true
-                    } label: {
-                        Image(systemName: "square.and.pencil").tIcon(IconRole.control)
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if displayMode == .list {
+                        Button {
+                            showsReflectionSheet = true
+                        } label: {
+                            Image(systemName: "square.and.pencil").tIcon(IconRole.control)
+                        }
+                        .accessibilityLabel("Write a Reflection")
+                        .disabled(books.isEmpty)
                     }
-                    .accessibilityLabel("Write a Reflection")
-                    .disabled(books.isEmpty)
+                    Button {
+                        toggleDisplayMode()
+                    } label: {
+                        Image(systemName: displayMode == .list ? "rectangle.stack" : "list.bullet")
+                            .tIcon(IconRole.control)
+                    }
+                    .accessibilityLabel(
+                        displayMode == .list
+                            ? Text("Switch to Review Cards")
+                            : Text("Switch to Note List")
+                    )
                 }
             }
             .sheet(isPresented: $showsReflectionSheet) {
                 ReflectionSheet(books: books)
             }
+            .onAppear {
+                reviewSession.update(cards: reviewCards)
+            }
+            .onChange(of: reviewCards) { _, cards in
+                reviewSession.update(cards: cards)
+            }
+            .task {
+                #if DEBUG
+                await applySnapshotHooksIfNeeded()
+                #endif
+            }
         }
     }
+
+    private var navigationTitle: LocalizedStringKey {
+        switch displayMode {
+        case .list: "Note"
+        case .cards: "Review Cards"
+        }
+    }
+
+    private func toggleDisplayMode() {
+        let next: NoteDisplayMode = displayMode == .list ? .cards : .list
+        displayMode = next
+        NoteDisplayPreferences.setMode(next)
+    }
+
+    /// 复用 `groups` 的聚合结果构造复习卡片；顺序与列表一致（最近活跃的书在前）。
+    private var reviewCards: [ReviewCard] {
+        groups.flatMap { group in
+            group.entries.compactMap { entry in
+                switch entry {
+                case .highlight(let highlight):
+                    return ReviewCard(highlight: highlight, bookTitle: group.title)
+                case .reflection(let reflection):
+                    return ReviewCard(reflection: reflection, bookTitle: group.title)
+                }
+            }
+        }
+    }
+
+    #if DEBUG
+    @MainActor
+    private func applySnapshotHooksIfNeeded() async {
+        guard !appliedSnapshotHooks else { return }
+        appliedSnapshotHooks = true
+
+        if ReviewSnapshotSupport.wantsFixtures {
+            let inserted = (try? ReviewSnapshotSupport.seedFixturesIfNeeded(in: context, books: books)) ?? false
+            if inserted {
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        if let mode = ReviewSnapshotSupport.displayModeArgument() {
+            displayMode = mode
+            NoteDisplayPreferences.setMode(mode)
+        }
+        guard let action = ReviewSnapshotSupport.reviewArgument() else { return }
+        reviewSession.update(cards: reviewCards)
+        switch action {
+        case "back":
+            reviewSession.reveal()
+        case "back-missing":
+            while let card = reviewSession.currentCard {
+                reviewSession.reveal()
+                if case .quote = card.back { break }
+                reviewSession.rate(.remembered)
+            }
+        case "progress":
+            for index in 0..<min(2, reviewSession.cards.count) {
+                reviewSession.reveal()
+                reviewSession.rate(index == 0 ? .remembered : .forgot)
+            }
+        case "finished":
+            for index in 0..<reviewSession.cards.count {
+                reviewSession.reveal()
+                reviewSession.rate(index % 3 == 1 ? .forgot : .remembered)
+            }
+        default:
+            break
+        }
+    }
+    #endif
 
     // MARK: - 列表
 

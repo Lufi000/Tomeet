@@ -76,15 +76,11 @@ final class ReaderViewModel {
         try? book.modelContext?.save()
     }
 
-    /// pageSize 为**整屏**尺寸；safeAreaInsets 由 View 层传入，叠加在用户边距之上。
-    func loadBook(pageSize: CGSize, safeAreaInsets: ContentInsets = .zero) {
-        let isRetryAfterFailure: Bool
-        if case .failed = phase {
-            isRetryAfterFailure = true
-        } else {
-            isRetryAfterFailure = false
-        }
-
+    private static func makePaginationContext(
+        pageSize: CGSize,
+        safeAreaInsets: ContentInsets,
+        settings: ReaderSettings?
+    ) -> PaginationContext {
         var context = PaginationContext(pageSize: pageSize)
         context.safeAreaInsets = safeAreaInsets
         if let settings {
@@ -96,11 +92,47 @@ final class ReaderViewModel {
             context.horizontalInset = CGFloat(settings.horizontalMargin)
             // 下限兜住浮层：边距调得再小，正文也不会排到顶栏章名/底部按钮底下。
             context.verticalInset = max(CGFloat(settings.verticalMargin), ChapterPager.minimumVerticalMargin)
+        }
+        return context
+    }
+
+    @MainActor private static var prewarmTask: Task<Void, Never>?
+
+    /// 后台预热最近在读的书：首页出现时就把解析/分页结果放进缓存，
+    /// 用户点开时直接命中，不会在封面上再翻一串空白纸页等 loading。
+    @MainActor
+    static func prewarm(book: Book, settings: ReaderSettings, pageSize: CGSize, safeAreaInsets: ContentInsets = .zero) {
+        guard pageSize.width > 0, pageSize.height > 0 else { return }
+        guard book.format == .epub || book.format == .audiobook else { return }
+        let context = makePaginationContext(pageSize: pageSize, safeAreaInsets: safeAreaInsets, settings: settings)
+        if ReaderSessionCache.shared.contains(book: book, context: context) { return }
+        if prewarmTask != nil { return }
+        guard let source = book.sourceFileName, let bookURL = defaultProvider(source) else { return }
+        prewarmTask = Task { @MainActor in
+            defer { Self.prewarmTask = nil }
+            _ = try? await ReaderSessionCache.shared.loadEntry(book: book, context: context) {
+                let document = try EPUBParser.parseBook(at: bookURL)
+                let pages = ChapterPager.paginate(book: document, context: context)
+                return ReaderSessionCache.Entry(document: document, pages: pages)
+            }
+        }
+    }
+
+    /// pageSize 为**整屏**尺寸；safeAreaInsets 由 View 层传入，叠加在用户边距之上。
+    func loadBook(pageSize: CGSize, safeAreaInsets: ContentInsets = .zero) {
+        let isRetryAfterFailure: Bool
+        if case .failed = phase {
+            isRetryAfterFailure = true
+        } else {
+            isRetryAfterFailure = false
+        }
+
+        var context = Self.makePaginationContext(pageSize: pageSize, safeAreaInsets: safeAreaInsets, settings: settings)
+        if settings != nil {
             context.theme = resolvedTheme
         }
 
         guard context != self.paginationContext || isRetryAfterFailure else { return }
-        phase = .loading
         loadTask?.cancel()
         paginationContext = context
         self.pageSize = pageSize
@@ -108,15 +140,21 @@ final class ReaderViewModel {
             phase = .failed("Book source not found: \(book.sourceFileName ?? "(none)")")
             return
         }
+        // 最近在读的书：解析/分页结果还在缓存里，同步就绪，不再翻空白页等 loading。
+        if let cached = ReaderSessionCache.shared.entry(for: book, context: context) {
+            install(document: cached.document, pages: cached.pages)
+            return
+        }
+        phase = .loading
         loadTask = Task { [weak self] in
             do {
-                let result = try await Task.detached(priority: .userInitiated) {
+                let entry = try await ReaderSessionCache.shared.loadEntry(book: book, context: context) {
                     let document = try EPUBParser.parseBook(at: bookURL)
                     let pages = ChapterPager.paginate(book: document, context: context)
-                    return (document, pages)
-                }.value
-                guard !Task.isCancelled else { return }
-                self?.install(document: result.0, pages: result.1)
+                    return ReaderSessionCache.Entry(document: document, pages: pages)
+                }
+                guard !Task.isCancelled, let self else { return }
+                self.install(document: entry.document, pages: entry.pages)
             } catch is CancellationError {
                 // 用户退出/尺寸变化导致取消：忽略
             } catch {

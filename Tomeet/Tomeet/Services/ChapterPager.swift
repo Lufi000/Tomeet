@@ -11,7 +11,9 @@ extension NSAttributedString.Key {
     static let tomeetImage = NSAttributedString.Key("tomeetImage")
     /// 引文区间标记：渲染端据此在缩进槽里画左侧竖线。
     static let tomeetQuote = NSAttributedString.Key("tomeetQuote")
-    /// 文字在主题里的角色（正文 / 引文 / 强调）。换主题时据此重上墨色，不必重新分页。
+    /// 列表项标记（`"1."` / `"•"`）：渲染端据此在缩进槽里画项目符号，不进入正文串。
+    static let tomeetListMarker = NSAttributedString.Key("tomeetListMarker")
+    /// 文字在主题里的角色（正文 / 引文 / 图注 / 强调）。换主题时据此重上墨色，不必重新分页。
     static let tomeetThemeRole = NSAttributedString.Key("tomeetThemeRole")
 }
 
@@ -19,6 +21,7 @@ extension NSAttributedString.Key {
 enum ThemeTextRole: String, Sendable {
     case text
     case quote
+    case caption
     case accent
 }
 
@@ -329,13 +332,68 @@ enum ChapterPager {
     /// 引文竖线距正文左边距的偏移（竖线画在缩进槽的左端）。
     static let quoteRuleInset: CGFloat = 12
     /// 引文竖线宽度。比正文笔画更醒目，用来把整块引文与正文分开。
-    static let quoteRuleWidth: CGFloat = 3
-    /// 引文竖线颜色相对正文墨色的透明度。
-    static let quoteRuleOpacity: CGFloat = 0.7
+    static let quoteRuleWidth: CGFloat = 4
+    /// 引文竖线透明度（配合强调色绘制）。
+    static let quoteRuleOpacity: CGFloat = 0.85
     /// 引文字号相对正文小多少 pt。
-    private static let quoteFontSizeDelta: CGFloat = 1
-    /// 引文墨色透明度（弱一档，但仍满足正文对比度 ≥ 4.5:1）。
+    private static let quoteFontSizeDelta: CGFloat = 2
+    /// 引文墨色透明度（浅色主题，满足正文对比度 ≥ 4.5:1）。
     static let quoteInkOpacity: CGFloat = 0.65
+    /// 深色主题下引文墨色再弱一档（对比度仍 ≥ 5.3:1），让引文与正文的层次更明确。
+    static func quoteInkOpacity(for theme: ReaderTheme) -> CGFloat {
+        theme.isDark ? 0.58 : quoteInkOpacity
+    }
+    /// 引文整块淡底色的透明度（浅色主题；深色主题取 0.10）。
+    static let quoteBackgroundOpacity: CGFloat = 0.08
+    /// 引文底色相对正文左右边距的内缩。
+    static let quoteBackgroundInset: CGFloat = 4
+    /// 引文底色在文字上下各延伸的留白。
+    static let quoteBackgroundVerticalPadding: CGFloat = 4
+
+    /// 引文左侧竖线颜色：用主题强调色，深浅主题下都比正文墨色更醒目。
+    static func quoteRuleColor(for theme: ReaderTheme) -> UIColor {
+        uiColor(from: theme.accentColor).withAlphaComponent(quoteRuleOpacity)
+    }
+
+    /// 引文块淡底色。整块底色比单纯调浅文字更容易让人一眼认出「这是引文」。
+    static func quoteBackgroundColor(for theme: ReaderTheme) -> UIColor {
+        uiColor(from: theme.accentColor).withAlphaComponent(theme.isDark ? 0.10 : quoteBackgroundOpacity)
+    }
+
+    // MARK: - 图注 / 列表几何
+
+    /// 图注字号相对正文的倍数。
+    static let captionFontScale: CGFloat = 0.82
+    /// 图注墨色透明度（比正文弱一档，但仍满足 WCAG 4.5:1）。
+    static let captionInkOpacity: CGFloat = 0.70
+    /// 图片与紧随其后的图注之间的间距。
+    static let captionImageGap: CGFloat = 4
+    /// 列表项正文的基准缩进；每嵌套一层再增加 `listLevelIndent`。
+    static let listTextIndent: CGFloat = 24
+    static let listLevelIndent: CGFloat = 18
+    /// 列表标记右缘到列表文字左缘的间距。
+    static let listMarkerGap: CGFloat = 6
+    static let listMarkerOpacity: CGFloat = 0.9
+
+    static func captionColor(for theme: ReaderTheme) -> UIColor {
+        uiColor(from: theme.textColor).withAlphaComponent(captionInkOpacity)
+    }
+
+    static func listMarkerColor(for theme: ReaderTheme) -> UIColor {
+        uiColor(from: theme.accentColor).withAlphaComponent(listMarkerOpacity)
+    }
+
+    // MARK: - 标题层级
+
+    /// h1–h6 相对正文的字号增量。步进拉开到 8/5/3/1/0/-1pt，层级不再糊成一片。
+    private static let headingSizeDeltas: [CGFloat] = [8, 5, 3, 1, 0, -1]
+    /// h1–h6 段前间距相对 `paragraphSpacing` 的倍数。
+    private static let headingSpacingBeforeScales: [CGFloat] = [1.8, 1.5, 1.25, 1.1, 1.0, 1.0]
+
+    private static func headingPointSize(level: Int, baseSize: CGFloat) -> CGFloat {
+        let index = min(max(level, 1), headingSizeDeltas.count) - 1
+        return max(1, baseSize + headingSizeDeltas[index])
+    }
 
     /// 章标题字号相对正文字号的倍数。跟正文同源派生，用户改字号时标题跟着变。
     private static let chapterTitleScale: CGFloat = 1.5
@@ -460,21 +518,29 @@ enum ChapterPager {
             paragraphSpacing: context.paragraphSpacing,
             firstLineIndent: context.fontSize * context.firstLineIndent
         )
-        let headingStyle = paragraphStyle(
-            lineSpacing: context.lineSpacing,
-            lineHeightMultiple: context.lineHeightMultiple,
-            paragraphSpacing: context.paragraphSpacing,
-            paragraphSpacingBefore: context.paragraphSpacing * 1.5
-        )
+        let headingStyles: [NSMutableParagraphStyle] = (1...6).map { level in
+            paragraphStyle(
+                lineSpacing: context.lineSpacing,
+                lineHeightMultiple: context.lineHeightMultiple,
+                paragraphSpacing: context.paragraphSpacing * 0.8,
+                paragraphSpacingBefore: context.paragraphSpacing * Self.headingSpacingBeforeScales[level - 1]
+            )
+        }
         let quoteStyle = paragraphStyle(
             lineSpacing: context.lineSpacing,
             lineHeightMultiple: context.lineHeightMultiple,
-            paragraphSpacing: context.paragraphSpacing,
+            paragraphSpacing: context.paragraphSpacing * 1.25,
+            paragraphSpacingBefore: context.paragraphSpacing * 0.5,
             indent: Self.quoteTextIndent
         )
+        let captionStyle = paragraphStyle(
+            lineSpacing: max(2, context.lineSpacing * 0.75),
+            lineHeightMultiple: context.lineHeightMultiple,
+            paragraphSpacing: context.paragraphSpacing * 1.25
+        )
 
-        // 引文比正文低一档：字号小 1pt、墨色弱一档、左缩进 + 左侧竖线。
-        // 中文书原来只有 16pt 缩进，跟正文几乎分不出来。
+        // 引文比正文低一档：字号小 2pt、墨色更浅、左缩进 + 强调色竖线 + 整块淡底色。
+        // 中文书原来只有 16pt 缩进，深色主题下更是一眼扫过去和正文没区别。
         let quoteFontSize = max(1, context.fontSize - Self.quoteFontSizeDelta)
         let quoteFont: UIFont
         if isCJK {
@@ -486,7 +552,11 @@ enum ChapterPager {
                 isCJK: false
             )
         }
-        let quoteColor = textColor.withAlphaComponent(Self.quoteInkOpacity)
+        let quoteColor = textColor.withAlphaComponent(Self.quoteInkOpacity(for: context.theme))
+
+        let captionFontSize = max(1, context.fontSize * Self.captionFontScale)
+        let captionFont = UIFont(descriptor: baseFont.fontDescriptor, size: captionFontSize)
+        let captionColor = Self.captionColor(for: context.theme)
 
         let result = NSMutableAttributedString()
 
@@ -498,14 +568,15 @@ enum ChapterPager {
             }
             switch block {
             case let .heading(level, runs):
-                let size = context.fontSize + CGFloat(max(0, 4 - level)) * 2  // h1 最大
+                let size = Self.headingPointSize(level: level, baseSize: context.fontSize)
                 let headingFont = emphasized(
                     UIFont(descriptor: baseFont.fontDescriptor, size: size),
                     .bold,
                     isCJK: isCJK
                 )
                 let color = level >= 2 ? accentColor : textColor
-                append(runs, to: result, font: headingFont, style: headingStyle,
+                let style = headingStyles[min(max(level, 1), 6) - 1]
+                append(runs, to: result, font: headingFont, style: style,
                        color: color, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
                        role: level >= 2 ? .accent : .text)
 
@@ -519,8 +590,45 @@ enum ChapterPager {
                        color: quoteColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
                        isQuote: true, role: .quote)
 
+            case let .caption(runs):
+                append(runs, to: result, font: captionFont, style: captionStyle,
+                       color: captionColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
+                       role: .caption)
+
+            case let .listItem(runs, marker, level):
+                let indent = Self.listTextIndent + CGFloat(level) * Self.listLevelIndent
+                let listStyle = paragraphStyle(
+                    lineSpacing: context.lineSpacing,
+                    lineHeightMultiple: context.lineHeightMultiple,
+                    paragraphSpacing: context.paragraphSpacing * 0.75,
+                    indent: indent
+                )
+                append(runs, to: result, font: baseFont, style: listStyle,
+                       color: textColor, accentColor: accentColor, noteFont: noteFont, isCJK: isCJK,
+                       role: .text, listMarker: marker)
+
             case let .image(ref):
-                result.append(imageAttachment(ref, baseURL: baseURL, context: context, insets: insets))
+                let nextBlock = index + 1 < chapter.blocks.count ? chapter.blocks[index + 1] : nil
+                let spacingAfter: CGFloat
+                if case .caption = nextBlock {
+                    spacingAfter = Self.captionImageGap
+                } else {
+                    spacingAfter = context.paragraphSpacing
+                }
+                let imageStyle = paragraphStyle(
+                    lineSpacing: 0,
+                    lineHeightMultiple: 1,
+                    paragraphSpacing: spacingAfter,
+                    paragraphSpacingBefore: context.paragraphSpacing * 0.75
+                )
+                imageStyle.alignment = .center
+                result.append(imageAttachment(
+                    ref,
+                    baseURL: baseURL,
+                    context: context,
+                    insets: insets,
+                    style: imageStyle
+                ))
             }
         }
         resolveFallbackFonts(in: result)
@@ -625,8 +733,10 @@ enum ChapterPager {
         noteFont: UIFont,
         isCJK: Bool,
         isQuote: Bool = false,
-        role: ThemeTextRole
+        role: ThemeTextRole,
+        listMarker: String? = nil
     ) {
+        var isFirstRun = true
         for run in runs {
             guard !run.text.isEmpty else { continue }
             var attributes: [NSAttributedString.Key: Any] = [
@@ -650,6 +760,10 @@ enum ChapterPager {
                 attributes[.foregroundColor] = color
                 attributes[.tomeetThemeRole] = role.rawValue as NSString
             }
+            if isFirstRun, let listMarker {
+                attributes[.tomeetListMarker] = listMarker
+            }
+            isFirstRun = false
             if isQuote {
                 attributes[.tomeetQuote] = true
             }
@@ -666,7 +780,8 @@ enum ChapterPager {
         guard attributed.length > 0 else { return attributed }
         let mutable = NSMutableAttributedString(attributedString: attributed)
         let textColor = uiColor(from: theme.textColor)
-        let quoteColor = textColor.withAlphaComponent(quoteInkOpacity)
+        let quoteColor = textColor.withAlphaComponent(quoteInkOpacity(for: theme))
+        let captionColor = captionColor(for: theme)
         let accentColor = uiColor(from: theme.accentColor)
         let fullRange = NSRange(location: 0, length: mutable.length)
         mutable.enumerateAttribute(.tomeetThemeRole, in: fullRange) { value, range, _ in
@@ -676,6 +791,7 @@ enum ChapterPager {
             switch role {
             case .text: color = textColor
             case .quote: color = quoteColor
+            case .caption: color = captionColor
             case .accent: color = accentColor
             }
             mutable.addAttribute(.foregroundColor, value: color, range: range)
@@ -721,7 +837,8 @@ enum ChapterPager {
         _ ref: ImageRef,
         baseURL: URL?,
         context: PaginationContext,
-        insets: ContentInsets
+        insets: ContentInsets,
+        style: NSParagraphStyle
     ) -> NSAttributedString {
         let maxWidth = max(1, context.pageSize.width - insets.leading - insets.trailing)
         // 留出余量：图片独占一行，还要容纳行距等，撑满整页高会让它挤不进任何容器。
@@ -737,6 +854,11 @@ enum ChapterPager {
         }
 
         let result = NSMutableAttributedString(attachment: attachment)
+        result.addAttribute(
+            .paragraphStyle,
+            value: style,
+            range: NSRange(location: 0, length: result.length)
+        )
         result.addAttribute(
             .tomeetImage,
             value: BookImagePayload(ref: ref, baseURL: baseURL),

@@ -397,6 +397,135 @@ struct EpubParserTests {
         #expect(chapter.textLength == 5)
     }
 
+    // MARK: - 图注与列表
+
+    @Test func figcaptionBecomesCaptionBlock() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "zh",
+            chapters: [(id: "c1", title: "T", body: """
+            <figure><img src="images/pic.png" alt="图"/><figcaption>图 1.3 免疫细胞攻击癌症细胞</figcaption></figure>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let blocks = try #require(document.chapters.first?.blocks)
+        #expect(blocks == [
+            .image(ImageRef(path: "images/pic.png", alt: "图")),
+            .caption("图 1.3 免疫细胞攻击癌症细胞"),
+        ])
+    }
+
+    @Test func captionClassAndEpubTypeBecomeCaptionBlocks() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "zh",
+            chapters: [(id: "c1", title: "T", body: """
+            <p>正文前。</p><p class="caption">Rochester castle</p>
+            <p epub:type="caption" xmlns:epub="http://www.idpf.org/2007/ops">图 1.4 另一个图注</p><p>正文后。</p>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let blocks = try #require(document.chapters.first?.blocks)
+        #expect(blocks == [
+            .paragraph("正文前。"),
+            .caption("Rochester castle"),
+            .caption("图 1.4 另一个图注"),
+            .paragraph("正文后。"),
+        ])
+    }
+
+    /// Gutenberg 常见的容器写法：外层 div.figcenter 包着图片占位和 span.caption。
+    @Test func figureContainerSpanCaptionIsRecognized() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "en",
+            chapters: [(id: "c1", title: "T", body: """
+            <div class="figcenter"><img src="images/pic.png" alt=""/><span class="caption">Figure 2. A caption.</span></div>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let blocks = try #require(document.chapters.first?.blocks)
+        #expect(blocks == [
+            .image(ImageRef(path: "images/pic.png", alt: "")),
+            .caption("Figure 2. A caption."),
+        ])
+    }
+
+    /// 中文书常见：图片紧跟一个以「图 1.3 …」开头的普通段落。
+    @Test func numberedParagraphAfterImageBecomesCaptionWithoutChangingText() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "zh",
+            chapters: [(id: "c1", title: "T", body: """
+            <p>前文。</p><img src="images/pic.png" alt="图"/><p>图 1.3 免疫细胞攻击癌症细胞[Susan Arnold 摄影]</p><p>正文继续。</p>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let chapter = try #require(document.chapters.first)
+        #expect(chapter.blocks == [
+            .paragraph("前文。"),
+            .image(ImageRef(path: "images/pic.png", alt: "图")),
+            .caption("图 1.3 免疫细胞攻击癌症细胞[Susan Arnold 摄影]"),
+            .paragraph("正文继续。"),
+        ])
+        // 只改语义类型，不改任何字符，也不改块边界。
+        #expect(chapter.plainText == "前文。\n\u{FFFC}\n图 1.3 免疫细胞攻击癌症细胞[Susan Arnold 摄影]\n正文继续。")
+    }
+
+    @Test func genericParagraphAfterImageStaysParagraph() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "zh",
+            chapters: [(id: "c1", title: "T", body: """
+            <img src="images/pic.png" alt=""/><p>这是一段承接图片的普通正文，没有图号。</p>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let blocks = try #require(document.chapters.first?.blocks)
+        #expect(blocks == [
+            .image(ImageRef(path: "images/pic.png", alt: "")),
+            .paragraph("这是一段承接图片的普通正文，没有图号。"),
+        ])
+    }
+
+    @Test func listItemsGetMarkersWithoutChangingText() throws {
+        let url = try makeFixture(
+            opfInSubdirectory: false,
+            title: "T",
+            creator: "A",
+            language: "zh",
+            chapters: [(id: "c1", title: "T", body: """
+            <ul><li>甲</li><li>乙</li></ul><ol><li>第一</li><li>第二</li></ol>
+            """)]
+        )
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try EPUBParser.parseBook(at: url)
+        let chapter = try #require(document.chapters.first)
+        #expect(chapter.blocks == [
+            .listItem("甲", marker: "•", level: 0),
+            .listItem("乙", marker: "•", level: 0),
+            .listItem("第一", marker: "1.", level: 0),
+            .listItem("第二", marker: "2.", level: 0),
+        ])
+        // 项目符号不进入正文串，字符偏移与旧版本完全一致。
+        #expect(chapter.plainText == "甲\n乙\n第一\n第二")
+    }
+
     // MARK: - 内联强调
 
     @Test func inlineEmphasisIsPreserved() throws {

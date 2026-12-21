@@ -7,6 +7,12 @@ enum PageTurnDirection: Equatable {
     case backward
 }
 
+/// 手指驱动的卷页状态：折痕线穿过指尖，角度由指尖的上下位置决定。
+struct CurlFingerState: Equatable {
+    let progress: CGFloat
+    let tilt: Float
+}
+
 /// 翻页手势的纯逻辑：拖动位移 → 进度、松手后翻过还是弹回、收尾时长。
 enum PageTurnMotion {
     /// 松手时认定「甩出去」的速度阈值（pt/s）。
@@ -30,42 +36,81 @@ enum PageTurnMotion {
 
     static func settleDuration(from progress: CGFloat, towards target: CGFloat) -> TimeInterval {
         let remaining = abs(target - progress)
-        return TimeInterval(0.10 + 0.22 * Double(remaining))
+        return TimeInterval(0.08 + 0.18 * Double(remaining))
+    }
+
+    /// 手指驱动的卷页跟手度：折痕线始终穿过指尖。
+    ///
+    /// 指尖靠近翻页起始边（forward 的右边缘 / backward 的左边缘）时进度为 0（平铺）；
+    /// 横向拖多少卷多少；指尖在上半屏或下半屏决定折痕往哪边斜（卷角跟着指尖走）。
+    static let maxTilt: Float = 0.24
+    static func fingerCurl(point: CGPoint, size: CGSize, direction: PageTurnDirection) -> CurlFingerState {
+        guard size.width > 0, size.height > 0 else {
+            return CurlFingerState(progress: 0, tilt: 0)
+        }
+        let normY = min(max((point.y - size.height / 2) / (size.height / 2), -1), 1)
+        let tilt = Float(direction == .forward ? -normY : normY) * maxTilt
+        let dx = point.x - size.width / 2
+        let dy = point.y - size.height / 2
+        let ca = CGFloat(cos(tilt))
+        let sa = CGFloat(sin(tilt))
+        let localX = dx * ca - dy * sa
+        let extent = abs(size.width * ca) + abs(size.height * sa)
+        let s = (direction == .forward ? localX : -localX) + extent / 2
+        let progress = 1 - s / extent
+        return CurlFingerState(progress: min(max(progress, 0), 1), tilt: tilt)
     }
 }
 
-/// 重新进入阅读时的入场翻页计划：快速连翻几页，逐页减速，停在当前页。
+/// 重新进入阅读时的入场翻页计划：几张纸错开起翻、同时在卷，最后落到当前页。
 struct EntranceRifflePlan: Equatable {
-    struct Step: Equatable {
+    struct Sheet: Equatable {
         let fromPage: Int
         let toPage: Int
+        /// 相对入场开始的延迟。
+        let delay: TimeInterval
+        /// 这一张从 0 卷到 1 的时长。
         let duration: TimeInterval
     }
 
-    let steps: [Step]
+    /// 顺序即翻动顺序：`sheets[0]` 最先翻（最上层），最后一张落定后露出 `basePage`。
+    let sheets: [Sheet]
+    /// 所有纸页翻完后露出的目标页。
+    let basePage: Int
 
     var totalDuration: TimeInterval {
-        steps.reduce(0) { $0 + $1.duration }
+        sheets.map { $0.delay + $0.duration }.max() ?? 0
     }
 
-    /// 最多连翻几页。
-    static let maxSteps = 3
-    /// 每一步的时长：越靠近目标页越慢，落位才有停顿感。
-    static let stepDurations: [TimeInterval] = [0.13, 0.17, 0.24]
+    /// 某一时刻第几张纸的翻动进度（0...1，ease-out 减速）。
+    func progress(at time: TimeInterval, sheetAt index: Int) -> CGFloat {
+        guard sheets.indices.contains(index) else { return 0 }
+        let sheet = sheets[index]
+        let local = (time - sheet.delay) / max(sheet.duration, 0.001)
+        let t = min(max(local, 0), 1)
+        return CGFloat(1 - pow(1 - t, 3))
+    }
 
-    /// 从当前页往前取最多 3 页做连续翻动；当前就在首页时不需要过渡。
+    /// 最多同时扇动几张纸。
+    static let maxSheets = 3
+    /// 每张纸卷完的时长。
+    static let sheetDuration: TimeInterval = 0.32
+    /// 相邻两张错开的延迟：别太密，才看得出扇形。
+    static let stagger: TimeInterval = 0.09
+
+    /// 从当前页往前取最多 3 页扇形连翻；当前就在首页时不需要过渡。
     static func plan(target: Int) -> EntranceRifflePlan? {
         guard target > 0 else { return nil }
-        let count = min(maxSteps, target)
+        let count = min(maxSheets, target)
         let start = target - count
-        let durations = Array(stepDurations.suffix(count))
-        let steps = (0..<count).map { offset in
-            Step(
-                fromPage: start + offset,
-                toPage: start + offset + 1,
-                duration: durations[offset]
+        let sheets = (0..<count).map { index in
+            Sheet(
+                fromPage: start + index,
+                toPage: start + index + 1,
+                delay: Double(index) * stagger,
+                duration: sheetDuration
             )
         }
-        return EntranceRifflePlan(steps: steps)
+        return EntranceRifflePlan(sheets: sheets, basePage: target)
     }
 }

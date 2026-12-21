@@ -247,10 +247,98 @@ struct ChapterPagerTests {
         let quoteStyle = try #require(text.attribute(.paragraphStyle, at: quoteRange.location, effectiveRange: nil) as? NSParagraphStyle)
 
         #expect(quoteFont.pointSize < bodyFont.pointSize)
+        #expect(bodyFont.pointSize - quoteFont.pointSize >= 2, "引文字号与正文至少差 2pt，弱化幅度才看得出来")
         #expect(quoteStyle.headIndent == ChapterPager.quoteTextIndent)
         #expect(quoteStyle.headIndent > bodyStyle.headIndent)
         #expect(ChapterPager.quoteRuleInset + ChapterPager.quoteRuleWidth < ChapterPager.quoteTextIndent,
                 "竖线必须画在缩进槽里，不能压到引文文字上")
+    }
+
+    // MARK: - 图注样式
+
+    private func captionBook() -> BookDocument {
+        BookDocument(title: "T", author: nil, language: "zh", chapters: [
+            Chapter(id: "c", title: "C", blocks: [
+                .paragraph("正文一段。"),
+                .image(ImageRef(path: "images/pic.png", alt: "图")),
+                .caption("图 1.3 免疫细胞攻击癌症细胞[Susan Arnold 摄影]"),
+                .paragraph("正文又一段。"),
+            ])
+        ])
+    }
+
+    @Test func captionIsSmallerUnindentedAndMuted() throws {
+        let book = captionBook()
+        let chapters = ChapterPager.paginate(book: book, context: context)
+        let page = try #require(chapters.first?.pages.first)
+        let text = page.text
+        let ns = text.string as NSString
+        let bodyRange = ns.range(of: "正文一段。")
+        let captionRange = ns.range(of: "图 1.3")
+
+        let bodyFont = try #require(text.attribute(.font, at: bodyRange.location, effectiveRange: nil) as? UIFont)
+        let captionFont = try #require(text.attribute(.font, at: captionRange.location, effectiveRange: nil) as? UIFont)
+        let captionStyle = try #require(text.attribute(.paragraphStyle, at: captionRange.location, effectiveRange: nil) as? NSParagraphStyle)
+        let bodyColor = try #require(text.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? UIColor)
+        let captionColor = try #require(text.attribute(.foregroundColor, at: captionRange.location, effectiveRange: nil) as? UIColor)
+        let roleRaw = text.attribute(.tomeetThemeRole, at: captionRange.location, effectiveRange: nil) as? NSString
+
+        #expect(captionFont.pointSize < bodyFont.pointSize, "图注字号应小于正文")
+        #expect(captionStyle.firstLineHeadIndent == 0, "图注不应套用正文首行缩进")
+        #expect(captionStyle.headIndent == 0)
+        #expect(!captionColor.isEqual(bodyColor), "图注墨色应弱于正文")
+        #expect(roleRaw.map { ThemeTextRole(rawValue: $0 as String) } == .some(.caption),
+                "图注应走 caption 主题角色，换主题时才不会被绕过")
+
+        // 分页文本仍与 canonical 逐字对应。
+        let full = book.chapters[0].plainText as NSString
+        #expect(text.string == full.substring(with: page.characterRange))
+    }
+
+    @Test func captionRoleIsRecoloredWithTheme() throws {
+        let book = captionBook()
+        let page = try #require(ChapterPager.paginate(book: book, context: context).first?.pages.first)
+        let recolored = ChapterPager.applyingTheme(.ink, to: page.text)
+        let ns = recolored.string as NSString
+        let bodyRange = ns.range(of: "正文一段。")
+        let captionRange = ns.range(of: "图 1.3")
+        let bodyColor = try #require(recolored.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? UIColor)
+        let captionColor = try #require(recolored.attribute(.foregroundColor, at: captionRange.location, effectiveRange: nil) as? UIColor)
+        #expect(!captionColor.isEqual(bodyColor), "换主题后图注仍应保持比正文更低的对比度")
+        #expect(captionColor.cgColor.alpha < bodyColor.cgColor.alpha)
+    }
+
+    // MARK: - 列表样式
+
+    @Test func listItemsHaveHangingIndentAndMarkerWithoutCharsInText() throws {
+        let book = BookDocument(title: "T", author: nil, language: "zh", chapters: [
+            Chapter(id: "c", title: "C", blocks: [
+                .paragraph("列表前。"),
+                .listItem("第一项内容", marker: "1.", level: 0),
+                .listItem("子项内容", marker: "•", level: 1),
+                .paragraph("列表后。"),
+            ])
+        ])
+        let page = try #require(ChapterPager.paginate(book: book, context: context).first?.pages.first)
+        let text = page.text
+        let ns = text.string as NSString
+        let firstRange = ns.range(of: "第一项内容")
+        let childRange = ns.range(of: "子项内容")
+
+        let firstStyle = try #require(text.attribute(.paragraphStyle, at: firstRange.location, effectiveRange: nil) as? NSParagraphStyle)
+        let childStyle = try #require(text.attribute(.paragraphStyle, at: childRange.location, effectiveRange: nil) as? NSParagraphStyle)
+        #expect(firstStyle.headIndent > 0, "列表项应缩进")
+        #expect(firstStyle.firstLineHeadIndent == firstStyle.headIndent, "列表项应为悬挂缩进")
+        #expect(childStyle.headIndent > firstStyle.headIndent, "嵌套列表缩进应更深")
+
+        let firstMarker = text.attribute(.tomeetListMarker, at: firstRange.location, effectiveRange: nil) as? String
+        let childMarker = text.attribute(.tomeetListMarker, at: childRange.location, effectiveRange: nil) as? String
+        #expect(firstMarker == "1.")
+        #expect(childMarker == "•")
+        #expect(!text.string.contains("1."), "项目符号由渲染端绘制，不能混入正文串")
+
+        let full = book.chapters[0].plainText as NSString
+        #expect(text.string == full.substring(with: page.characterRange))
     }
 
     // MARK: - 章首页的章标题

@@ -7,6 +7,7 @@ struct ReaderView: View {
     let book: Book
     @Environment(\.dismiss) private var dismiss
     @Environment(\.bookClose) private var bookClose
+    @Environment(\.bookCurlTransition) private var curlTransition
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
@@ -28,6 +29,23 @@ struct ReaderView: View {
     var body: some View {
         ZStack {
             themeBackground.ignoresSafeArea()
+            // 翻页舞台从 loading 阶段就常驻：封面卷开、loading 纸页翻动、落到当前页都靠它。
+            ReaderHostView(
+                viewModel: viewModel,
+                curlTransition: curlTransition,
+                onToggleChrome: { toggleChrome() },
+                onTranslate: { text in
+                    translationRequest = TranslationRequest(text: text)
+                },
+                onNote: { noteID in
+                    if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
+                        noteSheet = NoteSheetItem(id: noteID, text: text)
+                        return true
+                    }
+                    return viewModel.jump(toAnchor: noteID)
+                }
+            )
+            .ignoresSafeArea()
             content
         }
         .foregroundStyle(themeForeground)
@@ -201,7 +219,8 @@ struct ReaderView: View {
     private var content: some View {
         switch viewModel.phase {
         case .loading:
-            ProgressView().tint(themeForeground)
+            // loading 由翻页舞台的纸页翻动承接，这里不再盖任何东西。
+            EmptyView()
         case .failed(let message):
             VStack(spacing: Spacing.md) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -227,22 +246,6 @@ struct ReaderView: View {
                     height: proxy.size.height + insets.top + insets.bottom
                 )
                 ZStack {
-                    ReaderHostView(
-                        viewModel: viewModel,
-                        onToggleChrome: { toggleChrome() },
-                        onTranslate: { text in
-                            translationRequest = TranslationRequest(text: text)
-                        },
-                        onNote: { noteID in
-                            if let text = viewModel.session?.document.noteText(for: noteID), !text.isEmpty {
-                                noteSheet = NoteSheetItem(id: noteID, text: text)
-                                return true
-                            }
-                            return viewModel.jump(toAnchor: noteID)
-                        }
-                    )
-                    .ignoresSafeArea()
-
                     if showChrome {
                         // 顶栏与底栏都只在**页边距**里：正文区 [103, 796]（安全区 + 44pt 下限）
                         // 之外，所以怎么翻页都不会有字被压在下面。

@@ -1,16 +1,26 @@
 import SwiftUI
 import SwiftData
 
-/// 发现页：按书架、主题和搜索筛选，推荐理由只来自真实命中的字段。
+/// 发现页：For You 由模型基于预训练知识推荐（书不在本地书架也能推），
+/// 网络 / 鉴权 / 解析失败时回落到本地规则引擎，保证页面不空白。
 /// 偏好存进 SwiftData（DiscoveryPreferenceRepository），下次打开仍在。
 struct DiscoverView: View {
     @Environment(\.modelContext) private var context
     @Environment(BookOpening.self) private var bookOpening
     @Query private var books: [Book]
 
+    private enum RecommendationsState {
+        case loading
+        case ai([AIRecommendation])
+        case fallback([Recommendation])
+    }
+
     @State private var preference = DiscoveryPreference.all
-    @State private var recommendations: [Recommendation] = []
+    @State private var recommendationsState: RecommendationsState = .loading
     @State private var catalog: InitialLibraryCatalog?
+    @State private var loadTask: Task<Void, Never>?
+    @State private var unavailableRecommendation: AIRecommendation?
+    private let cache = DiscoveryRecommendationCache()
 
     var body: some View {
         NavigationStack {
@@ -22,34 +32,57 @@ struct DiscoverView: View {
                 .listRowSeparator(.hidden)
 
                 Section("For You") {
-                    if recommendations.isEmpty {
-                        emptyResults
-                    } else {
-                        ForEach(recommendations) { recommendation in
-                            if let book = books.first(where: { $0.id == recommendation.bookID }) {
-                                recommendationRow(book: book, reason: recommendation.reason)
-                            }
-                        }
-                    }
+                    recommendationsContent
                 }
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Discover")
             .searchable(
-                text: $preference.query,
+                text: queryBinding,
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Search title or author"
             )
             .task {
                 catalog = try? InitialLibraryLoader.load()
                 preference = (try? DiscoveryPreferenceRepository(context: context).load()) ?? .all
-                refresh()
+                refresh(debounce: false)
             }
-            .onChange(of: preference) { _, newValue in
-                try? DiscoveryPreferenceRepository(context: context).save(newValue)
-                refresh()
+            .onChange(of: books.count) { _, _ in refresh(debounce: true) }
+            .alert(
+                "Not in Your Library",
+                isPresented: Binding(
+                    get: { unavailableRecommendation != nil },
+                    set: { if !$0 { unavailableRecommendation = nil } }
+                ),
+                presenting: unavailableRecommendation
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { _ in
+                Text("This book isn't in your library yet. Import it to start reading.")
             }
-            .onChange(of: books.count) { _, _ in refresh() }
+        }
+    }
+
+    @ViewBuilder
+    private var recommendationsContent: some View {
+        switch recommendationsState {
+        case .loading:
+            loadingRow
+        case .ai(let items):
+            ForEach(items) { recommendation in
+                aiRecommendationRow(recommendation)
+            }
+        case .fallback(let fallback):
+            if fallback.isEmpty {
+                emptyResults
+            } else {
+                ForEach(fallback) { recommendation in
+                    if let book = books.first(where: { $0.id == recommendation.bookID }) {
+                        recommendationRow(book: book, reason: recommendation.reason)
+                    }
+                }
+            }
+            fallbackFooter
         }
     }
 
@@ -76,6 +109,18 @@ struct DiscoverView: View {
                     preference.includePublicDomain = false
                     preference.includeUploads = true
                 }
+                preferenceChanged()
+            }
+        )
+    }
+
+    private var queryBinding: Binding<String> {
+        Binding(
+            get: { preference.query },
+            set: { newValue in
+                guard newValue != preference.query else { return }
+                preference.query = newValue
+                preferenceChanged()
             }
         )
     }
@@ -123,6 +168,7 @@ struct DiscoverView: View {
             } else {
                 preference.themes.insert(theme.id)
             }
+            preferenceChanged()
         } label: {
             Text(theme.name)
                 .font(.app(.subheadline, weight: .medium))
@@ -132,6 +178,63 @@ struct DiscoverView: View {
     }
 
     // MARK: - Results
+
+    private var loadingRow: some View {
+        HStack(spacing: Spacing.sm) {
+            ProgressView()
+            Text("Finding books for you…")
+                .tText(.secondary)
+        }
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func aiRecommendationRow(_ recommendation: AIRecommendation) -> some View {
+        let shelfBook = shelfBook(for: recommendation)
+        return Button {
+            if let shelfBook {
+                bookOpening.open(shelfBook, from: nil)
+            } else {
+                unavailableRecommendation = recommendation
+            }
+        } label: {
+            HStack(alignment: .top, spacing: Spacing.sm) {
+                if let shelfBook {
+                    BookCoverView(book: shelfBook)
+                        .frame(width: Spacing.xl)
+                } else {
+                    placeholderCover
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(recommendation.title)
+                        .tText(.cellTitle)
+                        .lineLimit(2)
+                    Text(recommendation.author)
+                        .tText(.meta)
+                    Text(recommendation.reason)
+                        .tText(.secondary)
+                        .lineLimit(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var placeholderCover: some View {
+        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+            .fill(Theme.fill)
+            .aspectRatio(2.0 / 3.0, contentMode: .fit)
+            .frame(width: Spacing.xl)
+            .overlay {
+                Image(systemName: "book.closed")
+                    .tIcon(.title)
+                    .foregroundStyle(Theme.inkSecondary)
+            }
+    }
 
     private func recommendationRow(book: Book, reason: String) -> some View {
         Button {
@@ -164,6 +267,20 @@ struct DiscoverView: View {
         .accessibilityHint("Opens the book")
     }
 
+    private var fallbackFooter: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("AI recommendations are unavailable right now. Showing picks from your library.")
+                .tText(.meta)
+            Button("Retry") {
+                refresh(debounce: false)
+            }
+            .tText(.button, color: Theme.accent)
+            .buttonStyle(.pressable)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Spacing.xs)
+    }
+
     private var emptyResults: some View {
         ContentUnavailableView {
             Label("No Matches", systemImage: "magnifyingglass")
@@ -172,6 +289,7 @@ struct DiscoverView: View {
         } actions: {
             TButton("Clear Filters", style: .secondary) {
                 preference = .all
+                preferenceChanged()
             }
         }
     }
@@ -183,7 +301,76 @@ struct DiscoverView: View {
         return Dictionary(uniqueKeysWithValues: catalog.themes.map { ($0.id, $0.name) })
     }
 
-    private func refresh() {
+    private var readingHistory: [DiscoveryHistoryItem] {
+        books
+            .filter { $0.readingProgress > 0 }
+            .map { DiscoveryHistoryItem(bookID: $0.id, title: $0.title, themes: $0.themes) }
+    }
+
+    private func shelfBook(for recommendation: AIRecommendation) -> Book? {
+        let refs = books.map { (id: $0.id, title: $0.title, author: $0.author) }
+        guard let id = DiscoveryMatcher.shelfMatch(for: recommendation, among: refs) else { return nil }
+        return books.first { $0.id == id }
+    }
+
+    private func preferenceChanged() {
+        try? DiscoveryPreferenceRepository(context: context).save(preference)
+        refresh(debounce: true)
+    }
+
+    private func refresh(debounce: Bool) {
+        loadTask?.cancel()
+        let preferenceSnapshot = preference
+        let historySnapshot = readingHistory
+        let themeNamesSnapshot = themeNames
+        let language = DiscoveryPrompt.currentReplyLanguage()
+        let limit = DiscoveryPrompt.recommendationLimit
+        let key = DiscoveryPrompt.cacheKey(
+            preference: preferenceSnapshot,
+            history: historySnapshot,
+            language: language,
+            limit: limit
+        )
+
+        if let cached = cache.load(key: key) {
+            recommendationsState = .ai(cached)
+            return
+        }
+
+        recommendationsState = .loading
+        loadTask = Task {
+            if debounce {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+            }
+            do {
+                let items = try await DiscoveryRecommendationService.generate(
+                    context: context,
+                    preference: preferenceSnapshot,
+                    history: historySnapshot,
+                    themeNames: themeNamesSnapshot,
+                    language: language,
+                    limit: limit
+                )
+                guard !Task.isCancelled else { return }
+                cache.save(items, key: key)
+                recommendationsState = .ai(items)
+            } catch {
+                guard !Task.isCancelled else { return }
+                recommendationsState = .fallback(
+                    ruleRecommendations(
+                        preference: preferenceSnapshot,
+                        history: historySnapshot,
+                        themeNames: themeNamesSnapshot
+                    )
+                )
+            }
+        }
+    }
+
+    private func ruleRecommendations(preference: DiscoveryPreference,
+                                     history: [DiscoveryHistoryItem],
+                                     themeNames: [String: String]) -> [Recommendation] {
         let candidates = books.map { book in
             DiscoverableBook(
                 id: book.id,
@@ -195,16 +382,12 @@ struct DiscoverView: View {
                 estimatedMinutes: 0
             )
         }
-        let history = books
-            .filter { $0.readingProgress > 0 }
-            .map { DiscoveryHistoryItem(bookID: $0.id, title: $0.title, themes: $0.themes) }
-        recommendations = RecommendationEngine.recommend(
+        return RecommendationEngine.recommend(
             candidates: candidates,
             preference: preference,
             history: history,
             themeNames: themeNames,
-            limit: 6
+            limit: DiscoveryPrompt.recommendationLimit
         )
     }
 }
-
