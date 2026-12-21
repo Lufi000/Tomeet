@@ -410,9 +410,16 @@ final class ReaderPagerController: UIViewController, UIGestureRecognizerDelegate
                 return
             }
             let velocity = gesture.velocity(in: view).x
+            // 用相对页宽的拖动位移判断是否翻过：progress 会被 tilt 后的 extent 摊薄，
+            // 直接拿它比对阈值会变成「要拖大半屏才翻页」。
+            let draggedFraction = PageTurnMotion.dragProgress(
+                translationX: gesture.translation(in: view).x,
+                width: view.bounds.width,
+                direction: active.direction
+            )
             let commit = gesture.state == .ended
                 && PageTurnMotion.shouldComplete(
-                    progress: CGFloat(active.progress),
+                    progress: draggedFraction,
                     velocityX: velocity,
                     direction: active.direction
                 )

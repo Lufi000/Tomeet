@@ -17,8 +17,8 @@ struct CurlFingerState: Equatable {
 enum PageTurnMotion {
     /// 松手时认定「甩出去」的速度阈值（pt/s）。
     static let flickVelocity: CGFloat = 420
-    /// 慢速松手时翻过所需的最小进度。
-    static let commitThreshold: CGFloat = 0.32
+    /// 慢速松手时翻过所需的拖动比例（相对页宽）。
+    static let commitThreshold: CGFloat = 0.2
 
     static func dragProgress(translationX: CGFloat, width: CGFloat, direction: PageTurnDirection) -> CGFloat {
         guard width > 0 else { return 0 }

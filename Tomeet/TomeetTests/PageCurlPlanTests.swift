@@ -31,11 +31,13 @@ struct PageCurlPlanTests {
     // MARK: - 松手判定
 
     @Test func slowShortDragCancels() {
-        #expect(PageTurnMotion.shouldComplete(progress: 0.2, velocityX: -80, direction: .forward) == false)
+        #expect(PageTurnMotion.shouldComplete(progress: 0.12, velocityX: -80, direction: .forward) == false)
     }
 
     @Test func slowDragPastThresholdCommits() {
-        #expect(PageTurnMotion.shouldComplete(progress: 0.5, velocityX: -20, direction: .forward))
+        // 拖过约四分之一页宽即可翻页（进度现在传的是相对页宽的拖动比例）。
+        let quarterDrag = PageTurnMotion.dragProgress(translationX: -100, width: 400, direction: .forward)
+        #expect(PageTurnMotion.shouldComplete(progress: quarterDrag, velocityX: -20, direction: .forward))
     }
 
     @Test func fastLeftFlickCommitsEvenFromSmallProgress() {
