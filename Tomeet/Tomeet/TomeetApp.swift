@@ -37,6 +37,7 @@ struct TomeetApp: App {
             // 首次启动幂等写入 seed（mvp.md §0.1 / §2.3）
             try SeedData.seedIfNeeded(in: modelContainer.mainContext)
             startupTrace("seedIfNeeded done")
+            WidgetNoteMirror.syncIfPersistent(in: modelContainer.mainContext)
         } catch {
             startupTrace("container/seed failed: \(error)")
             fatalError("Could not create ModelContainer: \(error)")
@@ -54,6 +55,13 @@ struct TomeetApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                #if DEBUG
+                .overlay {
+                    if WidgetSnapshotSupport.isRequested {
+                        WidgetSnapshotHost()
+                    }
+                }
+                #endif
         }
         .modelContainer(modelContainer)
         .environment(audioPlayer)

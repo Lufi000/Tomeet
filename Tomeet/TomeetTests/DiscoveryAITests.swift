@@ -41,11 +41,23 @@ struct DiscoveryAITests {
         #expect(items.map(\.title) == ["Book A", "Book C"])
     }
 
-    @Test func parserReturnsEmptyForGarbageSoCallerFallsBack() {
+    @Test func parserReturnsEmptyForGarbageSoCallerShowsFailure() {
         #expect(AIRecommendationParser.parse("not json at all").isEmpty)
         #expect(AIRecommendationParser.parse(#"{"title":"only object"}"#).isEmpty)
         #expect(AIRecommendationParser.parse(#"[{"title":"missing fields"}]"#).isEmpty)
         #expect(AIRecommendationParser.parse("").isEmpty)
+    }
+
+    @Test func parserReadsStageAndTreatsMissingOrBlankStageAsNil() {
+        let raw = #"""
+        [
+          {"title":"Book A","author":"Author A","stage":" 入门 ","reason":"Reason A"},
+          {"title":"Book B","author":"Author B","stage":"  ","reason":"Reason B"},
+          {"title":"Book C","author":"Author C","reason":"Reason C"}
+        ]
+        """#
+        let items = AIRecommendationParser.parse(raw)
+        #expect(items.map(\.stage) == ["入门", nil, nil])
     }
 
     // MARK: - Prompt & cache key
@@ -75,6 +87,7 @@ struct DiscoveryAITests {
         #expect(prompt.contains("\"title\""))
         #expect(prompt.contains("\"author\""))
         #expect(prompt.contains("\"reason\""))
+        #expect(prompt.contains("\"stage\""))
     }
 
     @Test func cacheKeyChangesWithPreferenceHistoryAndLanguage() {
@@ -94,30 +107,6 @@ struct DiscoveryAITests {
         #expect(base != themedKey)
         #expect(base != historyKey)
         #expect(base != languageKey)
-    }
-
-    // MARK: - Shelf matching
-
-    @Test func matcherFindsShelfBookIgnoringCase() {
-        let id = UUID()
-        let recommendation = AIRecommendation(title: "meditations", author: "marcus aurelius", reason: "r")
-        let match = DiscoveryMatcher.shelfMatch(
-            for: recommendation,
-            among: [(id: id, title: "Meditations", author: "Marcus Aurelius")]
-        )
-        #expect(match == id)
-    }
-
-    @Test func matcherRefusesAmbiguousTitleWhenAuthorDiffers() {
-        let first = UUID()
-        let second = UUID()
-        let recommendation = AIRecommendation(title: "Letters", author: "Someone Else", reason: "r")
-        let match = DiscoveryMatcher.shelfMatch(
-            for: recommendation,
-            among: [(id: first, title: "Letters", author: "Author One"),
-                    (id: second, title: "Letters", author: "Author Two")]
-        )
-        #expect(match == nil)
     }
 
     // MARK: - Cache
@@ -140,6 +129,13 @@ struct DiscoveryAITests {
     }
 
     // MARK: - Service
+
+    @Test func defaultServiceUsesBuiltInBFFWithHeadroomForBookLists() {
+        let chat = DiscoveryRecommendationService.makeChatService()
+        #expect(chat.baseURL.absoluteString == "https://tomeet-api.smallbeebee.com/v1/chat/completions")
+        #expect(chat.maxTokens == DiscoveryRecommendationService.maxTokens)
+        #expect(chat.maxTokens >= 2048)
+    }
 
     private struct StreamingChatService: ChatService {
         let chunks: [String]

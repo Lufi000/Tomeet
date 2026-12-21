@@ -39,26 +39,58 @@ enum PageTurnMotion {
         return TimeInterval(0.08 + 0.18 * Double(remaining))
     }
 
-    /// 手指驱动的卷页跟手度：折痕线始终穿过指尖。
+    /// 手指驱动的卷页跟手度：被抓的纸角/纸边钉在指尖上（1:1），折痕以一半速度跟进。
     ///
-    /// 指尖靠近翻页起始边（forward 的右边缘 / backward 的左边缘）时进度为 0（平铺）；
-    /// 横向拖多少卷多少；指尖在上半屏或下半屏决定折痕往哪边斜（卷角跟着指尖走）。
+    /// 位移从起手点算起（相对量），从页面任何位置起手都不会瞬跳；指尖在上半屏或下半屏
+    /// 决定折痕往哪边斜（从靠近指尖的纸角先卷）。折痕位置由「纸张自由边的折叠投影 =
+    /// 指尖位移后的位置」反解：
+    /// - 自由边还没卷过折痕（D ≤ πR）：解 `u - R·sin(u/R) = D`；
+    /// - 自由边已翻过折痕（D > πR）：`u = (D + πR) / 2`，折痕走一半。
     static let maxTilt: Float = 0.24
-    static func fingerCurl(point: CGPoint, size: CGSize, direction: PageTurnDirection) -> CurlFingerState {
+    static func fingerCurl(
+        translation: CGPoint,
+        point: CGPoint,
+        size: CGSize,
+        direction: PageTurnDirection,
+        curlRadius: CGFloat
+    ) -> CurlFingerState {
         guard size.width > 0, size.height > 0 else {
             return CurlFingerState(progress: 0, tilt: 0)
         }
         let normY = min(max((point.y - size.height / 2) / (size.height / 2), -1), 1)
         let tilt = Float(direction == .forward ? -normY : normY) * maxTilt
-        let dx = point.x - size.width / 2
-        let dy = point.y - size.height / 2
         let ca = CGFloat(cos(tilt))
         let sa = CGFloat(sin(tilt))
-        let localX = dx * ca - dy * sa
         let extent = abs(size.width * ca) + abs(size.height * sa)
-        let s = (direction == .forward ? localX : -localX) + extent / 2
-        let progress = 1 - s / extent
-        return CurlFingerState(progress: min(max(progress, 0), 1), tilt: tilt)
+        let localDragX = translation.x * ca - translation.y * sa
+        let drag = direction == .forward ? -localDragX : localDragX
+        guard drag > 0, extent > 0 else {
+            return CurlFingerState(progress: 0, tilt: tilt)
+        }
+        let radius = max(curlRadius, 1)
+        let rolled = CGFloat.pi * radius
+        let consumed: CGFloat
+        if drag <= rolled {
+            consumed = rollConsumed(drag: drag, radius: radius)
+        } else {
+            consumed = (drag + rolled) / 2
+        }
+        return CurlFingerState(progress: min(max(consumed / extent, 0), 1), tilt: tilt)
+    }
+
+    /// 自由边还在卷轴上（D ≤ πR）时，解 `u - R·sin(u/R) = D`（u 为折痕到自由边的材料长度）。
+    private static func rollConsumed(drag: CGFloat, radius: CGFloat) -> CGFloat {
+        var low: CGFloat = 0
+        var high: CGFloat = .pi * radius
+        for _ in 0..<24 {
+            let mid = (low + high) / 2
+            if mid - radius * sin(mid / radius) < drag {
+                low = mid
+            } else {
+                high = mid
+            }
+        }
+        return (low + high) / 2
     }
 }
 

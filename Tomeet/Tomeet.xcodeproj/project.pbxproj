@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		099ECE7629A84BF0A04E10E0 /* PDFKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 61E42E6AB8614B8BB972697D /* PDFKit.framework */; };
 		434E40F71C174A07863AF5BA /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 18C2FFD4FAB242D2B2C884EB /* ZIPFoundation */; };
+		BB0000000000000000000010 /* TomeetWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000001 /* TomeetWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BB0000000000000000000011 /* Tomeet/Localization/Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000002 /* Tomeet/Localization/Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -19,12 +21,35 @@
 			remoteGlobalIDString = 99EA40AF300CBDD10029FE5B;
 			remoteInfo = Tomeet;
 		};
+		BB0000000000000000000020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 99EA40A8300CBDD10029FE5B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000030;
+			remoteInfo = TomeetWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BB0000000000000000000034 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BB0000000000000000000010 /* TomeetWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		61E42E6AB8614B8BB972697D /* PDFKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PDFKit.framework; path = System/Library/Frameworks/PDFKit.framework; sourceTree = SDKROOT; };
 		99EA40B0300CBDD10029FE5B /* Tomeet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tomeet.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000001 /* TomeetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomeetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000001 /* TomeetWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TomeetWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000002 /* Tomeet/Localization/Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Tomeet/Localization/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -34,6 +59,13 @@
 				Info.plist,
 			);
 			target = 99EA40AF300CBDD10029FE5B /* Tomeet */;
+		};
+		BB0000000000000000000042 /* Exceptions for "TomeetWidgets" folder in "TomeetWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BB0000000000000000000030 /* TomeetWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -49,6 +81,19 @@
 		AA0000000000000000000002 /* TomeetTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TomeetTests;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000040 /* TomeetWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BB0000000000000000000042 /* Exceptions for "TomeetWidgets" folder in "TomeetWidgets" target */,
+			);
+			path = TomeetWidgets;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000041 /* WidgetCore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WidgetCore;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -70,6 +115,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB0000000000000000000032 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -78,8 +130,11 @@
 			children = (
 				99EA40B2300CBDD10029FE5B /* Tomeet */,
 				AA0000000000000000000002 /* TomeetTests */,
+				BB0000000000000000000041 /* WidgetCore */,
+				BB0000000000000000000040 /* TomeetWidgets */,
 				61E42E6AB8614B8BB972697D /* PDFKit.framework */,
 				99EA40B1300CBDD10029FE5B /* Products */,
+				BB0000000000000000000043 /* Shared Localization */,
 			);
 			sourceTree = "<group>";
 		};
@@ -88,8 +143,17 @@
 			children = (
 				99EA40B0300CBDD10029FE5B /* Tomeet.app */,
 				AA0000000000000000000001 /* TomeetTests.xctest */,
+				BB0000000000000000000001 /* TomeetWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000043 /* Shared Localization */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000002 /* Tomeet/Localization/Localizable.xcstrings */,
+			);
+			name = "Shared Localization";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -104,13 +168,16 @@
 				99EA40AD300CBDD10029FE5B /* Frameworks */,
 				99EA40AE300CBDD10029FE5B /* Resources */,
 				AA000000000000000000000C /* Extract EPUB Books */,
+				BB0000000000000000000034 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BB0000000000000000000021 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				99EA40B2300CBDD10029FE5B /* Tomeet */,
+				BB0000000000000000000041 /* WidgetCore */,
 			);
 			name = Tomeet;
 			packageProductDependencies = (
@@ -143,6 +210,29 @@
 			productReference = AA0000000000000000000001 /* TomeetTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		BB0000000000000000000030 /* TomeetWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000052 /* Build configuration list for PBXNativeTarget "TomeetWidgets" */;
+			buildPhases = (
+				BB0000000000000000000031 /* Sources */,
+				BB0000000000000000000032 /* Frameworks */,
+				BB0000000000000000000033 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BB0000000000000000000040 /* TomeetWidgets */,
+				BB0000000000000000000041 /* WidgetCore */,
+			);
+			name = TomeetWidgets;
+			packageProductDependencies = (
+			);
+			productName = TomeetWidgets;
+			productReference = BB0000000000000000000001 /* TomeetWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -158,6 +248,9 @@
 					};
 					AA0000000000000000000008 = {
 						TestTargetID = 99EA40AF300CBDD10029FE5B;
+					};
+					BB0000000000000000000030 = {
+						CreatedOnToolsVersion = 26.2;
 					};
 				};
 			};
@@ -184,6 +277,7 @@
 			targets = (
 				99EA40AF300CBDD10029FE5B /* Tomeet */,
 				AA0000000000000000000008 /* TomeetTests */,
+				BB0000000000000000000030 /* TomeetWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -200,6 +294,14 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000000000000000000011 /* Tomeet/Localization/Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -261,6 +363,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB0000000000000000000031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -268,6 +377,11 @@
 			isa = PBXTargetDependency;
 			target = 99EA40AF300CBDD10029FE5B /* Tomeet */;
 			targetProxy = AA0000000000000000000006 /* PBXContainerItemProxy */;
+		};
+		BB0000000000000000000021 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000030 /* TomeetWidgets */;
+			targetProxy = BB0000000000000000000020 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -398,6 +512,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Tomeet/Tomeet.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3488U99HV8;
@@ -434,6 +549,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Tomeet/Tomeet.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3488U99HV8;
@@ -501,6 +617,76 @@
 			};
 			name = Release;
 		};
+		BB0000000000000000000050 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TomeetWidgets/TomeetWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3488U99HV8;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TomeetWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Tomeet;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ivy.Tomeet.TomeetWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000051 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TomeetWidgets/TomeetWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3488U99HV8;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TomeetWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Tomeet;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ivy.Tomeet.TomeetWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -527,6 +713,15 @@
 			buildConfigurations = (
 				AA000000000000000000000A /* Debug */,
 				AA000000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000052 /* Build configuration list for PBXNativeTarget "TomeetWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000050 /* Debug */,
+				BB0000000000000000000051 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

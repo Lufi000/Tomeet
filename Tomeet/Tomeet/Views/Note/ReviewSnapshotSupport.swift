@@ -135,6 +135,7 @@ enum ReviewSnapshotSupport {
 
         if inserted {
             try context.save()
+            WidgetNoteMirror.syncIfPersistent(in: context)
         }
         return inserted
     }

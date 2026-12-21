@@ -1,10 +1,19 @@
 import Foundation
 
-/// 模型推荐的一本书。可能不在本地书架里，所以只带书名 / 作者 / 理由。
+/// 模型推荐的一本书。可能不在本地书架里，所以只带书名 / 作者 / 理由 / 阶段。
 struct AIRecommendation: Identifiable, Equatable, Codable, Sendable {
     let title: String
     let author: String
     let reason: String
+    /// 书单中的阶段标签（如「入门」「进阶」「应用」），模型未返回时为 nil。
+    let stage: String?
+
+    init(title: String, author: String, reason: String, stage: String? = nil) {
+        self.title = title
+        self.author = author
+        self.reason = reason
+        self.stage = stage
+    }
 
     var id: String {
         "\(Self.normalized(title))|\(Self.normalized(author))"
@@ -21,12 +30,13 @@ enum DiscoveryRecommendationError: Error {
 
 /// 把模型回复解析成结构化的推荐卡片。容忍代码块与前后说明文字，
 /// 缺字段 / 重复 / 空白的条目直接丢掉；一条都解析不出来时返回空数组，
-/// 由调用方回落到规则引擎。
+/// 由调用方展示失败态（不再回落到规则引擎）。
 enum AIRecommendationParser {
     private struct RawRecommendation: Decodable {
         let title: String
         let author: String
         let reason: String
+        let stage: String?
     }
 
     static func parse(_ raw: String, limit: Int = DiscoveryPrompt.recommendationLimit) -> [AIRecommendation] {
@@ -59,7 +69,9 @@ enum AIRecommendationParser {
             let key = "\(AIRecommendation.normalized(title))|\(AIRecommendation.normalized(author))"
             guard seen.insert(key).inserted else { continue }
 
-            out.append(AIRecommendation(title: title, author: author, reason: reason))
+            let rawStage = entry.stage?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let stage = (rawStage?.isEmpty ?? true) ? nil : rawStage
+            out.append(AIRecommendation(title: title, author: author, reason: reason, stage: stage))
             if out.count >= limit { break }
         }
         return out
@@ -77,10 +89,12 @@ enum DiscoveryPrompt {
                             limit: Int = recommendationLimit) -> String {
         var lines: [String] = [
             "Recommend \(limit) books for a reader using the Tomeet reading app.",
+            "Turn the reader's request into a structured learning path: order the \(limit) books from beginner to advanced, starting with entry-level books and moving to deeper, more advanced ones.",
             "Use your own knowledge of real, published books. Do not invent titles or authors.",
             "Return only a JSON array of \(limit) objects (or fewer if you cannot find enough) and nothing else — no markdown, no code fences, no commentary.",
-            "Each object must have exactly these string keys: \"title\", \"author\", \"reason\".",
-            "The \"reason\" must be one concise sentence written in \(language), personalized to this reader's preferences or reading history — explain specifically why this book fits them.",
+            "Each object must have exactly these string keys: \"title\", \"author\", \"reason\", \"stage\".",
+            "The \"stage\" must be a short stage label in \(language) showing where the book sits in the learning path (for example 入门, 进阶, 应用 in Simplified Chinese; Beginner, Intermediate, Advanced in English).",
+            "The \"reason\" must be one concise sentence written in \(language), personalized to this reader's preferences or reading history — explain the book's role in the learning path and specifically why it fits them.",
             ""
         ]
 
@@ -98,7 +112,7 @@ enum DiscoveryPrompt {
         }
         let query = preference.query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
-            lines.append("- Search query: \(query)")
+            lines.append("- Learning request (the primary basis for the recommendations): \(query)")
         }
         if let maxMinutes = preference.maxMinutes {
             lines.append("- Maximum reading time: about \(maxMinutes) minutes")
@@ -114,8 +128,13 @@ enum DiscoveryPrompt {
             lines.append("- Books already started (do not recommend these again): \(started.joined(separator: "; "))")
         }
 
+        if !query.isEmpty {
+            lines.append("")
+            lines.append("Build the book list around the learning request \"\(query)\". The books must be relevant to that request even when no preferred themes are selected, and the list must read as an ordered path from beginner to advanced.")
+        }
+
         lines.append("")
-        lines.append("Output schema example: [{\"title\": \"Book title\", \"author\": \"Author name\", \"reason\": \"One personalized sentence in \(language).\"}]")
+        lines.append("Output schema example: [{\"title\": \"Book title\", \"author\": \"Author name\", \"stage\": \"Beginner\", \"reason\": \"One personalized sentence in \(language) explaining its role in the learning path.\"}]")
         return lines.joined(separator: "\n")
     }
 
@@ -158,20 +177,9 @@ enum DiscoveryPrompt {
         if let name = names[id], !name.isEmpty { return name }
         return id
     }
-}
 
-/// 把模型推荐的书和本地书架里的书对上号。
-enum DiscoveryMatcher {
-    /// 先按书名 + 作者匹配；书名唯一命中时允许作者拼写差异；同名多本且作者对不上则不猜。
-    static func shelfMatch(for recommendation: AIRecommendation,
-                           among books: [(id: UUID, title: String, author: String)]) -> UUID? {
-        let targetTitle = AIRecommendation.normalized(recommendation.title)
-        let targetAuthor = AIRecommendation.normalized(recommendation.author)
-        let titleMatches = books.filter { AIRecommendation.normalized($0.title) == targetTitle }
-        guard !titleMatches.isEmpty else { return nil }
-        if let exact = titleMatches.first(where: { AIRecommendation.normalized($0.author) == targetAuthor }) {
-            return exact.id
-        }
-        return titleMatches.count == 1 ? titleMatches[0].id : nil
-    }
+#if DEBUG
+    /// 仅供截图 / 真机诊断：`--ui-snapshot-discover-live` 用这句中文 query 走真实请求。
+    static let liveSnapshotQuery = "如何系统性的学习英文"
+#endif
 }

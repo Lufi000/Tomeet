@@ -301,6 +301,11 @@ struct ReaderHostView: UIViewControllerRepresentable {
         private var pageRange = NSRange(location: 0, length: 0)
         /// 本页的章标题（仅章节第一页有）。高度由分页端量好，这里只照着摆。
         private var header: PageHeader?
+        /// 选区稳定后用来扩句并补弹编辑菜单的任务与 `UIEditMenuInteraction`。
+        private var selectionMenuTask: Task<Void, Never>?
+        private var isExpandingSelection = false
+        private var selectionMenuDelegate: SelectionEditMenuDelegate?
+        private var selectionMenuInteraction: UIEditMenuInteraction?
 
         init(theme: ReaderTheme, insets: UIEdgeInsets = UIEdgeInsets(top: 36, left: 28, bottom: 36, right: 28)) {
             self.theme = theme
@@ -321,6 +326,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
             // 可选中才能长按选字做高亮。滚动仍禁用：翻页交给 UIPageViewController。
             textView.isSelectable = true
             textView.isScrollEnabled = false
+            // 页面是整屏纸页，内衬由分页上下文精确给出；不让 UIKit 按安全区自动加 contentInset，
+            // 否则 chrome 显隐改变安全区时正文会被顶偏一行。
+            textView.contentInsetAdjustmentBehavior = .never
             textView.delegate = self
             textView.backgroundColor = UIColor(theme.backgroundColor)
             // 文字颜色由 NSAttributedString 携带的主题色/强调色控制。
@@ -485,7 +493,7 @@ struct ReaderHostView: UIViewControllerRepresentable {
         // MARK: 截图验证钩子（仅 DEBUG）
 
         private var didRunSnapshotHook = false
-        private var snapshotEditMenuDelegate: SnapshotEditMenuDelegate?
+        private var snapshotEditMenuDelegate: SelectionEditMenuDelegate?
         private var snapshotEditMenuInteraction: UIEditMenuInteraction?
 
         override func viewDidAppear(_ animated: Bool) {
@@ -506,6 +514,12 @@ struct ReaderHostView: UIViewControllerRepresentable {
                 try? await Task.sleep(for: .seconds(2.5))
                 guard let self, let sentence = self.firstSelectableSentence() else { return }
                 self.textView.becomeFirstResponder()
+                if wantsMenu {
+                    // 走真实划词路径：只选中一个词，由选区稳定逻辑扩句并自动 present 菜单。
+                    self.textView.selectedRange = sentence.triggerRange
+                    self.textViewDidChangeSelection(self.textView)
+                    return
+                }
                 self.textView.selectedRange = sentence.range
                 if wantsTranslate {
                     self.onTranslate?(sentence.text)
@@ -517,33 +531,30 @@ struct ReaderHostView: UIViewControllerRepresentable {
                     self.clearSelection()
                     return
                 }
-                let delegate = SnapshotEditMenuDelegate()
-                delegate.selectedRange = sentence.range
+                // 调色板由截图钩子手动 present，别让自动选区菜单延迟后盖上来。
+                self.selectionMenuTask?.cancel()
+                self.selectionMenuTask = nil
+                let delegate = SelectionEditMenuDelegate()
+                let targetRange = sentence.range
+                delegate.rangeProvider = { targetRange }
                 delegate.menuBuilder = { [weak self] range in
                     guard let self else { return nil }
-                    if wantsPalette {
-                        let selected = (self.textView.text as NSString).substring(with: range)
-                        let chapterRange = NSRange(
-                            location: self.pageRange.location + range.location,
-                            length: range.length
-                        )
-                        let actions = self.highlightColorActions(selected: selected, chapterRange: chapterRange)
-                        return UIMenu(title: String(localized: "Highlight"), children: actions)
-                    }
-                    return self.textView(
-                        self.textView,
-                        editMenuForTextIn: range,
-                        suggestedActions: []
+                    let selected = (self.textView.text as NSString).substring(with: range)
+                    let chapterRange = NSRange(
+                        location: self.pageRange.location + range.location,
+                        length: range.length
                     )
+                    let actions = self.highlightColorActions(selected: selected, chapterRange: chapterRange)
+                    return UIMenu(title: String(localized: "Highlight"), children: actions)
                 }
                 delegate.targetRectBuilder = { [weak self] range in
-                    self?.textRect(for: range) ?? .null
+                    self?.menuTargetRect(for: range) ?? .null
                 }
                 self.snapshotEditMenuDelegate = delegate
                 let interaction = UIEditMenuInteraction(delegate: delegate)
                 self.textView.addInteraction(interaction)
                 self.snapshotEditMenuInteraction = interaction
-                let rect = self.textRect(for: sentence.range)
+                let rect = self.menuTargetRect(for: sentence.range)
                 interaction.presentEditMenu(with: UIEditMenuConfiguration(
                     identifier: nil,
                     sourcePoint: CGPoint(x: rect.midX, y: rect.midY)
@@ -552,19 +563,20 @@ struct ReaderHostView: UIViewControllerRepresentable {
         }
 
         /// 截图验证用：找到第一句可演示的完整句子（英文优先，找不到再取中文句）。
-        private func firstSelectableSentence() -> (range: NSRange, text: String)? {
+        /// `triggerRange` 是用户原始点中的词，`range` 是扩句后的整句。
+        private func firstSelectableSentence() -> (range: NSRange, triggerRange: NSRange, text: String)? {
             let string = textView.text ?? ""
             let ns = string as NSString
             let full = NSRange(location: 0, length: ns.length)
             guard full.length > 0 else { return nil }
 
-            func sentence(around match: NSRange) -> (range: NSRange, text: String) {
+            func sentence(around match: NSRange) -> (range: NSRange, triggerRange: NSRange, text: String) {
                 let range = ReaderSentenceRange.expanded(match, in: string)
-                return (range, ns.substring(with: range))
+                return (range, match, ns.substring(with: range))
             }
 
             if let regex = try? NSRegularExpression(pattern: "[A-Za-z]{4,12}") {
-                var fallback: (range: NSRange, text: String)?
+                var fallback: (range: NSRange, triggerRange: NSRange, text: String)?
                 for match in regex.matches(in: string, range: full) {
                     let word = ns.substring(with: match.range)
                     if word == word.uppercased() { continue }
@@ -585,50 +597,117 @@ struct ReaderHostView: UIViewControllerRepresentable {
             }
             return nil
         }
-
-        private func textRect(for range: NSRange) -> CGRect {
-            let attributed = textView.attributedText ?? NSAttributedString(string: textView.text ?? "")
-            guard attributed.length > 0 else { return .null }
-            let storage = NSTextStorage(attributedString: attributed)
-            let manager = NSLayoutManager()
-            storage.addLayoutManager(manager)
-            let insets = textView.textContainerInset
-            let container = NSTextContainer(size: CGSize(
-                width: max(1, textView.bounds.width - insets.left - insets.right),
-                height: max(1, textView.bounds.height - insets.top - insets.bottom)
-            ))
-            container.lineFragmentPadding = 0
-            manager.addTextContainer(container)
-            manager.ensureLayout(for: container)
-            let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            return manager.boundingRect(forGlyphRange: glyphs, in: container)
-                .offsetBy(dx: insets.left, dy: insets.top)
-        }
         #endif
 
         // MARK: 选字菜单
 
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            guard !isExpandingSelection else { return }
+            guard textView.selectedRange.length > 0 else {
+                selectionMenuTask?.cancel()
+                selectionMenuTask = nil
+                selectionMenuInteraction?.dismissMenu()
+                return
+            }
+            scheduleSelectionMenuUpdate()
+        }
+
         /// 长按选字后弹出的菜单：一级放「翻译」「问 AI」与「标记」；「标记」点开才展开颜色调色板。
         ///
-        /// 选区会先扩展成完整一句话，并同步回 `textView.selectedRange`，
-        /// 让视觉选区与三个动作（翻译 / 问 AI / 高亮）用的是同一段文字。
+        /// 选区会扩展成完整一句话，让视觉选区与三个动作（翻译 / 问 AI / 高亮）用的是同一段文字。
+        /// 但不能在这个回调里同步改 `selectedRange` —— 系统正在为当前选区弹出菜单，
+        /// 改选区会把这次弹出取消掉（表现为选完不弹、再点一下才弹）。
+        /// 扩句与补弹放到选区稳定之后（`textViewDidChangeSelection` → `scheduleSelectionMenuUpdate`）。
         func textView(
             _ textView: UITextView,
             editMenuForTextIn range: NSRange,
             suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
             guard range.length > 0 else { return nil }
-            let string = textView.text ?? ""
-            let selectedRange = ReaderSentenceRange.expanded(range, in: string)
-            if selectedRange != range {
-                textView.selectedRange = selectedRange
+            if ReaderSentenceRange.expanded(range, in: textView.text ?? "") != range {
+                scheduleSelectionMenuUpdate()
             }
-            let selected = (string as NSString).substring(with: selectedRange)
-            let selectedForAction = selected.trimmingCharacters(in: .whitespacesAndNewlines)
+            return selectionMenu(for: range, in: textView)
+        }
+
+        /// 选区停顿一小会儿（拖动选区手柄时不断重置）后扩成整句并重新 present 菜单。
+        private func scheduleSelectionMenuUpdate() {
+            selectionMenuTask?.cancel()
+            selectionMenuTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let self else { return }
+                self.selectionMenuTask = nil
+                self.stabilizeSelectionAndPresentMenu()
+            }
+        }
+
+        private func stabilizeSelectionAndPresentMenu() {
+            let current = textView.selectedRange
+            guard current.length > 0 else { return }
+            let expanded = ReaderSentenceRange.expanded(current, in: textView.text ?? "")
+            if expanded != current {
+                isExpandingSelection = true
+                textView.selectedRange = expanded
+                isExpandingSelection = false
+            }
+            presentSelectionMenu(for: expanded)
+        }
+
+        private func presentSelectionMenu(for range: NSRange) {
+            let rect = menuTargetRect(for: range)
+            guard !rect.isNull else { return }
+            let interaction = selectionMenuInteraction ?? makeSelectionMenuInteraction()
+            interaction.presentEditMenu(with: UIEditMenuConfiguration(
+                identifier: nil,
+                sourcePoint: CGPoint(x: rect.midX, y: rect.midY)
+            ))
+        }
+
+        private func makeSelectionMenuInteraction() -> UIEditMenuInteraction {
+            let delegate = SelectionEditMenuDelegate()
+            delegate.rangeProvider = { [weak self] in
+                self?.textView.selectedRange ?? NSRange(location: 0, length: 0)
+            }
+            delegate.menuBuilder = { [weak self] range in
+                guard let self else { return nil }
+                return self.selectionMenu(for: range, in: self.textView)
+            }
+            delegate.targetRectBuilder = { [weak self] range in
+                self?.menuTargetRect(for: range) ?? .null
+            }
+            let interaction = UIEditMenuInteraction(delegate: delegate)
+            textView.addInteraction(interaction)
+            selectionMenuDelegate = delegate
+            selectionMenuInteraction = interaction
+            return interaction
+        }
+
+        /// 菜单锚点矩形（textView 坐标）：选区逐行矩形的并集。
+        private func menuTargetRect(for range: NSRange) -> CGRect {
+            let rects = selectionRects(for: range)
+            guard let first = rects.first else { return .null }
+            return rects.dropFirst().reduce(first) { $0.union($1) }
+        }
+
+        /// 菜单动作载荷：选区扩成完整一句后的原文、去空白文本与章内区间。
+        /// 翻译 / 问 AI / 高亮三个动作共用同一份载荷。
+        func selectionPayload(for range: NSRange, in string: String) -> (text: String, trimmed: String, chapterRange: NSRange) {
+            let selectedRange = ReaderSentenceRange.expanded(range, in: string)
+            let text = (string as NSString).substring(with: selectedRange)
             let chapterRange = NSRange(
                 location: pageRange.location + selectedRange.location,
                 length: selectedRange.length
             )
+            return (text, text.trimmingCharacters(in: .whitespacesAndNewlines), chapterRange)
+        }
+
+        /// 按整句范围构造菜单项：翻译 / 问 AI / 高亮调色板。
+        private func selectionMenu(for range: NSRange, in textView: UITextView) -> UIMenu? {
+            guard range.length > 0 else { return nil }
+            let payload = selectionPayload(for: range, in: textView.text ?? "")
+            let selected = payload.text
+            let selectedForAction = payload.trimmed
+            let chapterRange = payload.chapterRange
             let translateAction = UIAction(
                 title: String(localized: "Translate"),
                 image: UIImage(systemName: "translate")
@@ -668,6 +747,9 @@ struct ReaderHostView: UIViewControllerRepresentable {
         }
 
         private func clearSelection() {
+            selectionMenuTask?.cancel()
+            selectionMenuTask = nil
+            selectionMenuInteraction?.dismissMenu()
             textView.selectedRange = NSRange(location: 0, length: 0)
         }
 
@@ -798,11 +880,11 @@ struct ReaderHostView: UIViewControllerRepresentable {
     }
 }
 
-#if DEBUG
-/// Presents the same edit-menu hierarchy through `UIEditMenuInteraction` for screenshot verification.
+/// Drives `UIEditMenuInteraction` for a text selection: builds the menu and target rect
+/// from the current range provider. Used by the real selection flow and DEBUG snapshot hooks.
 @MainActor
-private final class SnapshotEditMenuDelegate: NSObject, UIEditMenuInteractionDelegate {
-    var selectedRange = NSRange(location: 0, length: 0)
+private final class SelectionEditMenuDelegate: NSObject, UIEditMenuInteractionDelegate {
+    var rangeProvider: (() -> NSRange)?
     var menuBuilder: ((NSRange) -> UIMenu?)?
     var targetRectBuilder: ((NSRange) -> CGRect)?
 
@@ -811,17 +893,18 @@ private final class SnapshotEditMenuDelegate: NSObject, UIEditMenuInteractionDel
         menuFor configuration: UIEditMenuConfiguration,
         suggestedActions: [UIMenuElement]
     ) -> UIMenu? {
-        menuBuilder?(selectedRange)
+        guard let range = rangeProvider?() else { return nil }
+        return menuBuilder?(range)
     }
 
     func editMenuInteraction(
         _ interaction: UIEditMenuInteraction,
         targetRectFor configuration: UIEditMenuConfiguration
     ) -> CGRect {
-        targetRectBuilder?(selectedRange) ?? .null
+        guard let range = rangeProvider?() else { return .null }
+        return targetRectBuilder?(range) ?? .null
     }
 }
-#endif
 
 /// 引文左侧竖线、引文淡淡底色与列表项目符号。一页可能有零到多处，
 /// 用一个视图一次画完，不为每处各建一个视图 —— 页视图是复用缓存的重对象。
