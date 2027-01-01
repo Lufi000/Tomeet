@@ -1,0 +1,49 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第十一章 · 运用强制力避免伤害</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      强制力可以保护人，但不能用来惩罚人
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: 40 }}>
+        <Text style={{ fontSize: 24, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>防卫性强制力</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 14, lineHeight: 1.7 }}>
+          目的是<span style={{ fontWeight: 'bold' }}>保护</span>——保护自己或他人，而不是惩罚、羞辱或谴责。注意力在自己和他人的需要上，不去评价对方及其行为。抱住年幼的孩子，不让他冲上马路：我们只想保护他。
+        </Text>
+      </Box>
+      <Box style={{ width: 1, background: '#CFC9B4' }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 40 }}>
+        <Text style={{ fontSize: 24, color: '#6A6560', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>惩罚性强制力</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 14, lineHeight: 1.7 }}>
+          目的是让对方<span style={{ fontWeight: 'bold' }}>悔改</span>——认为某些人是"坏人"，该给他们一点颜色看看。体罚、指责否定、撤销好处，都是惩罚。实际结果：加强敌意和抵触，关系更加疏远。
+        </Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 30 }} />
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 28 }}>
+      <Text style={{ fontSize: 16, color: '#522C24', fontWeight: 'bold', width: 150, lineHeight: 1.6 }}>惩罚的代价</Text>
+      <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.7 }}>
+        一位校长冲出去推搡打人的学生："看你以后还敢不敢打比你小的同学！"这个学生学到的是——打人时，先注意旁边有没有比他强壮的人。回避惩罚去做事的人，注意力也会落在"不服从的后果"上，忽视事情本身的价值。
+      </Text>
+    </Box>
+
+    <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <Box style={{ background: '#E7E3D2', borderRadius: 16, padding: '26px 32px' }}>
+        <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>检验是否在使用惩罚的两个问题</Text>
+        <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 14, alignItems: 'center' }}>
+          <Text style={{ fontSize: 22, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', flex: 1, lineHeight: 1.4 }}>① 我希望他怎么做？</Text>
+          <Text style={{ fontSize: 22, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', flex: 1, lineHeight: 1.4 }}>② 我希望他基于什么原因去做？</Text>
+        </Box>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 12, lineHeight: 1.6 }}>威胁换不来出于爱、尊重或关心的行为——第二个问题暴露了惩罚的局限。</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>16 · 20</Text>
+  </Box>
+</Slide>

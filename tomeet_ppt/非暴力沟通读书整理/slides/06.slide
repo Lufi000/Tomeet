@@ -1,0 +1,59 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第二章 · 是什么蒙蔽了爱</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      四种异化的沟通方式，把爱挡在门外
+    </Text>
+    <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 16, lineHeight: 1.6 }}>
+      某些语言和表达方式致力于满足愿望，却倾向于忽视人的感受和需要——彼此的疏远和伤害由此而来。
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 26, flex: 1, justifyContent: 'space-between' }}>
+      <Box style={{ display: 'flex', flexDirection: 'row' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>01</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>道德评判</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 6 }}>"他就是太自私了。""这是不恰当的。"</Text>
+          <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 6, lineHeight: 1.6 }}>不符合我们的价值观，就被看作不道德或邪恶。批评、指责、辱骂、归类招来敌意；屈服于压力的人，迟早心怀怨恨。</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>02</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>进行比较</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 6 }}>"看看别人家的孩子。""想想莫扎特十二岁的成就。"</Text>
+          <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 6, lineHeight: 1.6 }}>比较也是评判的一种形式。《让自己过上悲惨生活》一书建议：真想过上悲惨的生活，就去与人比较。</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>03</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>回避责任</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 6 }}>"我不得不做。""你让我伤透了心。"</Text>
+          <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 6, lineHeight: 1.6 }}>受说不清的力量驱使、上级命令、同伴压力、规章制度、性别角色、无法控制的冲动——都在淡化个人责任。<span style={{ color: '#522C24', fontWeight: 'bold' }}>一旦意识不到我们是自己的主人，我们就成了危险人物。</span></Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>04</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>强人所难</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 6 }}>"你应该。""你必须照我说的做。"</Text>
+          <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 6, lineHeight: 1.6 }}>对别人的要求往往暗含威胁：如果不配合，就会受到惩罚。可以提出各种要求，但无法强迫别人按我们的期待生活。</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Text style={{ fontSize: 16, color: '#302A28', lineHeight: 1.6 }}>
+        四种方式的共同点：<span style={{ fontWeight: 'bold' }}>忽视彼此的感受和需要</span>，把冲突归咎于对方。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>06 · 20</Text>
+  </Box>
+</Slide>

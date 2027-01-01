@@ -1,0 +1,64 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>缘起 · 关于本书</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      关于本书：一种让爱融入生活的语言
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ width: 400, background: '#E7E3D2', borderRadius: 16, padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>《非暴力沟通》</Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 10 }}>珍藏版 · 2009 年 · 华夏出版社</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Box style={{ width: 40, height: 2, background: '#CDA263' }} />
+          <Text style={{ fontSize: 20, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 20, lineHeight: 1.75 }}>
+            语言是窗户，或者是墙：<br />它们审判我们，<br />或者让我们自由。
+          </Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 16 }}>—— 鲁思·贝本梅尔</Text>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 48, justifyContent: 'space-between' }}>
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>01</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>书与作者</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>马歇尔·卢森堡，临床心理学博士，师从人本主义心理学家卡尔·罗杰斯。非暴力沟通由他创立，已推广至数十个国家。</Text>
+          </Box>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>02</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>名字的由来</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>"非暴力"一词借自甘地，指<span style={{ color: '#522C24', fontWeight: 'bold' }}>暴力消退后，自然流露的爱</span>——所以这本书又叫《爱的语言》。</Text>
+          </Box>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>03</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>它是什么</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>不只是沟通技巧：转变谈话与聆听的方式——不再条件反射地反应，而是明了自己的观察、感受、需要与请求，有意识地使用语言。</Text>
+          </Box>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 72, lineHeight: 1.2 }}>04</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold' }}>用在哪里</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>亲密关系、家庭、学校、组织机构、心理辅导、外交与商业谈判，以及任何性质的争论和冲突。</Text>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>02 · 20</Text>
+  </Box>
+</Slide>

@@ -145,21 +145,6 @@ struct ProviderRepositoryTests {
         try repo.deleteProvider(id: config.id)
         #expect(try repo.providers().isEmpty)
     }
-
-    @Test func discoveryPreferenceRoundTrips() throws {
-        let container = try ModelContainerFactory.make(isStoredInMemoryOnly: true)
-        let repo = DiscoveryPreferenceRepository(context: container.mainContext)
-        #expect(try repo.load() == .all)
-
-        let preference = DiscoveryPreference(
-            themes: ["know-yourself"],
-            includePublicDomain: true,
-            includeUploads: false,
-            maxMinutes: 240
-        )
-        try repo.save(preference)
-        #expect(try repo.load() == preference)
-    }
 }
 
 @Suite("Provider endpoint")

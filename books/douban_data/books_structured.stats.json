@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-29 13:40:31",
+  "schema_version": "1.2",
+  "books_in_source": 9092,
+  "cards": 9092,
+  "unique_subject_ids": 9092,
+  "source_tag": {
+    "心理学": 299,
+    "编程": 131,
+    "经济": 298,
+    "历史": 296,
+    "哲学": 277,
+    "社会学": 209,
+    "小说": 998,
+    "文学": 767,
+    "外国文学": 438,
+    "经典": 642,
+    "中国文学": 548,
+    "随笔": 920,
+    "日本文学": 942,
+    "散文": 506,
+    "诗歌": 894,
+    "村上春树": 256,
+    "童话": 671
+  },
+  "genre_mode": {
+    "argumentative": 1761,
+    "literary": 7331
+  },
+  "knowledge_source": {
+    "source_data": 7720,
+    "hybrid": 1372
+  },
+  "language_original": {
+    "中文": 3670,
+    "英语": 1948,
+    "日语": 1491,
+    "未确定": 556,
+    "法语": 405,
+    "德语": 325,
+    "俄语": 244,
+    "西班牙语": 97,
+    "丹麦语": 65,
+    "意大利语": 45,
+    "瑞典语": 38,
+    "古希腊语": 38,
+    "孟加拉语": 34,
+    "波兰语": 27,
+    "韩语": 19,
+    "芬兰语": 17,
+    "葡萄牙语": 16,
+    "拉丁语": 14,
+    "捷克语": 13,
+    "希伯来语": 9,
+    "挪威语": 8,
+    "荷兰语": 5,
+    "匈牙利语": 3,
+    "阿拉伯语": 2,
+    "斯洛文尼亚语": 2,
+    "越南语": 1
+  },
+  "language_source": {
+    "source_data": 7723,
+    "model_prior": 1369
+  },
+  "field_extracted": {
+    "language": 8536,
+    "author_background": 5264,
+    "recommendations": 3042,
+    "mission": 4506,
+    "logic_and_evidence": 6197,
+    "why_read": 8192,
+    "related_classics": 9092,
+    "quotations": 2058
+  },
+  "field_partial": {
+    "language": 556,
+    "author_background": 0,
+    "recommendations": 0,
+    "mission": 0,
+    "logic_and_evidence": 0,
+    "why_read": 0,
+    "related_classics": 0,
+    "quotations": 0
+  },
+  "with_summary": 8227,
+  "with_comments": 1482
+}

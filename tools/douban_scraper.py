@@ -68,7 +68,7 @@ DEFAULT_TIMEOUT = 20.0
 DEFAULT_OUT_DIR = Path(__file__).resolve().parent.parent / "books" / "douban_data"
 
 # 仅允许访问标签页、条目页、短评页；明确避开 robots.txt 禁止的 /search 等路径。
-ALLOWED_PATH_RE = re.compile(r"^/(?:tag/[^/]+|subject/\d+(?:/comments)?)/?$")
+ALLOWED_PATH_RE = re.compile(r"^/(?:tag/[^/]*|subject/\d+(?:/comments)?)/?$")
 DISALLOWED_PREFIXES = (
     "/search",
     "/subject_search",
@@ -158,9 +158,43 @@ def clean_text(text: str | None) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
-def build_tag_url(tag: str, start: int = 0) -> str:
-    # 2026 实测 /tag/{tag}/book 返回 404；有效标签页是 /tag/{tag}?start=0&type=T。
-    return f"{BASE_URL}/tag/{quote(tag, safe='')}?start={start}&type=T"
+def build_tag_url(tag: str, start: int = 0, tag_type: str = "T") -> str:
+    # 2026 实测 /tag/{tag}/book 返回 404；有效标签页是 /tag/{tag}?start=N&type={T,R,S}。
+    # type=S=按评价排序（评分降序），type=R=按出版时间排序，type=空=综合排序。
+    return f"{BASE_URL}/tag/{quote(tag, safe='')}?start={start}&type={tag_type}"
+
+
+def parse_tag_index(html: str) -> dict[str, list[str]]:
+    """解析标签总览页（/tag/?icn=index-nav），返回 分类 -> 子标签列表。"""
+    from urllib.parse import unquote
+
+    soup = BeautifulSoup(html, "lxml")
+    result: dict[str, list[str]] = {}
+    for wrapper in soup.select("a.tag-title-wrapper"):
+        title = clean_text(wrapper.get_text(" ", strip=True)).split("·")[0].strip()
+        if not title:
+            continue
+        container = wrapper.parent
+        if container is None:
+            continue
+        table = container.select_one("table.tagCol")
+        if table is None:
+            continue
+        tags: list[str] = []
+        seen: set[str] = set()
+        for link in table.select("a[href^='/tag/']"):
+            path = urlparse(link.get("href", "")).path
+            if not path.startswith("/tag/"):
+                continue
+            raw_tag = unquote(path[len("/tag/") :]).strip("/")
+            name = clean_text(link.get_text(" ", strip=True))
+            if not raw_tag or not name or raw_tag in seen:
+                continue
+            seen.add(raw_tag)
+            tags.append(name)
+        if tags:
+            result[title] = tags
+    return result
 
 
 def build_subject_url(subject_id: str) -> str:
@@ -650,6 +684,8 @@ class DoubanScraper:
         books_per_tag: int,
         comments_per_book: int,
         retry_failed_comments: bool = False,
+        tag_type: str = "T",
+        pages_per_tag: int = 0,
     ) -> None:
         self.client = client
         self.out_dir = out_dir
@@ -657,6 +693,8 @@ class DoubanScraper:
         self.books_per_tag = books_per_tag
         self.comments_per_book = comments_per_book
         self.retry_failed_comments = retry_failed_comments
+        self.tag_type = tag_type
+        self.pages_per_tag = pages_per_tag
 
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.books_path = self.out_dir / "books.jsonl"
@@ -789,14 +827,23 @@ class DoubanScraper:
             self._crawl_tag(tag)
 
     def _crawl_tag(self, tag: str) -> None:
-        self._log(f"开始标签：{tag}（目标 {self.books_per_tag} 本）")
+        if self.pages_per_tag > 0:
+            target_desc = f"前 {self.pages_per_tag} 页"
+        else:
+            target_desc = f"目标 {self.books_per_tag} 本"
+        self._log(f"开始标签：{tag}（{target_desc}，type={self.tag_type or '空'}）")
         attempted = 0
         seen: set[str] = set()
         start = 0
         pages = 0
         books_before = self.new_books
-        while attempted < self.books_per_tag and self.abort_reason is None:
-            url = build_tag_url(tag, start)
+        while self.abort_reason is None:
+            if self.pages_per_tag > 0:
+                if pages >= self.pages_per_tag:
+                    break
+            elif attempted >= self.books_per_tag:
+                break
+            url = build_tag_url(tag, start, self.tag_type)
             result = self.client.fetch(url)
             if not result.ok:
                 reason = result.reason or "unknown_error"
@@ -824,7 +871,9 @@ class DoubanScraper:
                     )
                 break
             for subject_id in subject_ids:
-                if attempted >= self.books_per_tag or self.abort_reason is not None:
+                if self.pages_per_tag == 0 and attempted >= self.books_per_tag:
+                    break
+                if self.abort_reason is not None:
                     break
                 if subject_id in seen:
                     continue
@@ -839,7 +888,7 @@ class DoubanScraper:
                 break
             start += 20
         self._log(
-            f"标签 {tag} 结束：候选 {attempted} 本，本次新增 {self.new_books - books_before} 本"
+            f"标签 {tag} 结束：共 {pages} 页 / 候选 {attempted} 本，本次新增 {self.new_books - books_before} 本"
         )
 
     def _process_subject(self, subject_id: str, tag: str) -> None:
@@ -1076,6 +1125,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="标签列表，空格或逗号分隔，如 心理学 编程 经济 历史",
     )
     parser.add_argument(
+        "--tags-from-index",
+        action="store_true",
+        help="从 https://book.douban.com/tag/?icn=index-nav 解析 6 大分类下全部子标签，覆盖 --tags",
+    )
+    parser.add_argument(
+        "--tag-type",
+        default="T",
+        choices=["T", "R", "S", ""],
+        help="标签页排序：S=按评价排序，R=按出版时间，T=综合排序，空=默认综合排序",
+    )
+    parser.add_argument(
+        "--pages-per-tag",
+        type=int,
+        default=0,
+        help="每个标签抓取前 N 页（每页 20 本）；>0 时覆盖 --books-per-tag",
+    )
+    parser.add_argument(
         "--books-per-tag",
         type=int,
         default=DEFAULT_BOOKS_PER_TAG,
@@ -1136,12 +1202,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--books-per-tag 必须 >= 1")
     if args.comments_per_book < 0:
         parser.error("--comments-per-book 不能为负数")
+    if args.pages_per_tag < 0:
+        parser.error("--pages-per-tag 不能为负数")
     if args.timeout <= 0:
         parser.error("--timeout 必须 > 0")
-
-    tags = normalize_tags(args.tags)
-    if not tags and not args.retry_failed_comments:
-        parser.error("--tags 至少提供一个标签")
 
     cookie = read_cookie(args.cookie_file)
     client = DoubanClient(
@@ -1150,6 +1214,24 @@ def main(argv: list[str] | None = None) -> int:
         jitter=args.jitter,
         timeout=args.timeout,
     )
+
+    tags = normalize_tags(args.tags)
+    if args.tags_from_index:
+        index_url = f"{BASE_URL}/tag/?icn=index-nav"
+        index_result = client.fetch(index_url)
+        if not index_result.ok:
+            print(f"标签总览页获取失败：{index_result.reason} {index_result.detail}", file=sys.stderr)
+            return 2
+        categories = parse_tag_index(index_result.html or "")
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        (args.out_dir / "tag_index.json").write_text(
+            json.dumps(categories, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        tags = [tag for group in categories.values() for tag in group]
+        print(f"从标签总览页解析 {len(categories)} 大分类 / {len(tags)} 个子标签", flush=True)
+    if not tags and not args.retry_failed_comments:
+        parser.error("--tags 至少提供一个标签")
+
     scraper = DoubanScraper(
         client,
         out_dir=args.out_dir,
@@ -1157,6 +1239,8 @@ def main(argv: list[str] | None = None) -> int:
         books_per_tag=args.books_per_tag,
         comments_per_book=args.comments_per_book,
         retry_failed_comments=args.retry_failed_comments,
+        tag_type=args.tag_type,
+        pages_per_tag=args.pages_per_tag,
     )
     try:
         return scraper.run()

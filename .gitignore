@@ -36,3 +36,7 @@ docs/todo/
 # WorkBuddy 本地工作记忆/截图与会话归档：个人工作区，不进仓库
 .workbuddy/
 *.miora
+
+# slidep 临时工作区与数据备份不入库
+**/.slidep/
+books/douban_data/*.bak_*

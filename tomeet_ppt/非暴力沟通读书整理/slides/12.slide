@@ -1,0 +1,62 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第七章 · 用全身心倾听</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      倾听的第一步：把建议和安慰咽回去
+    </Text>
+    <Text style={{ fontSize: 16, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 16, lineHeight: 1.65 }}>
+      女儿照着镜子说"我丑得像一只猪"，我大声回答"你是世界上最美丽的女孩"——她摔门而去。她想要的，也许只是我留意她的感受。
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 26, flex: 1 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>妨碍体会的 10 种反应</Text>
+        <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 14 }}>
+          <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 13 }}>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>建议</span>　"我想你应该……"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>比较</span>　"这算不了什么，听听我的经历……"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>说教</span>　"如果你这样做……会得到很大好处。"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>安慰</span>　"这不是你的错，你已经尽力了。"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>回忆</span>　"这让我想起……"</Text>
+          </Box>
+          <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 13, paddingLeft: 24 }}>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>同情</span>　"哦，你这可怜的人……"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>否定</span>　"高兴一点，不要这么难过。"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>询问</span>　"这种情况是什么时候开始的？"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>辩解</span>　"我原想早点打电话给你，但昨晚……"</Text>
+            <Text style={{ fontSize: 15, color: '#302A28' }}><span style={{ fontWeight: 'bold' }}>纠正</span>　"事情的经过不是那样的。"</Text>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box style={{ width: 1, background: '#CFC9B4' }} />
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 44 }}>
+        <Text style={{ fontSize: 21, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.5 }}>
+          "不要急着做什么，站在那里。"
+        </Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8 }}>—— 佛教格言 · 倾听意味着全心全意地体会他人的信息</Text>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 24, justifyContent: 'space-between', flex: 1 }}>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>①</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>放下已有的想法和判断，只听对方此刻的观察、感受、需要和请求。</Text>
+          </Box>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>②</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>用疑问句给反馈："你很灰心？你希望得到肯定，是吗？"语气很重要——体会，而不是下结论。</Text>
+          </Box>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>③</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>保持关注，为充分表达创造条件。对方变得轻松、或停止了谈话，就是听够了。</Text>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>12 · 20</Text>
+  </Box>
+</Slide>

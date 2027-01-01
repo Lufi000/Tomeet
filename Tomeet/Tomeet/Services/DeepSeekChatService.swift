@@ -64,6 +64,37 @@ struct DeepSeekChatService: ChatService {
         }
     }
 
+    /// 与 `replyStream` 走同一套请求与 SSE 解析，但额外透出 `reasoning_content`。
+    func replyEvents(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<ChatStreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let request = try buildURLRequest(messages: messages, contextBook: contextBook)
+                    let (bytes, response) = try await session.bytes(for: request)
+                    guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                        throw ChatServiceError.http(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
+                    }
+                    for try await line in bytes.lines {
+                        try Task.checkCancellation()
+                        guard let data = Self.sseData(from: line),
+                              let payload = try Self.ssePayload(from: data)
+                        else { continue }
+                        if let reasoning = payload.reasoning, !reasoning.isEmpty {
+                            continuation.yield(.reasoning(reasoning))
+                        }
+                        if let content = payload.content, !content.isEmpty {
+                            continuation.yield(.text(content))
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     // MARK: - Request
 
     func buildURLRequest(messages: [ChatMessage], contextBook: Book?) throws -> URLRequest {
@@ -115,15 +146,37 @@ struct DeepSeekChatService: ChatService {
         return payload.data(using: .utf8)
     }
 
-    /// 从单个 SSE chunk 的 JSON 中提取 delta.content；无内容返回 nil。
-    nonisolated static func deltaContent(from data: Data) throws -> String? {
+    /// 单个 SSE chunk 中 delta 的正文与推理内容。
+    struct DeltaPayload: Equatable, Sendable {
+        let reasoning: String?
+        let content: String?
+    }
+
+    /// 从单个 SSE chunk 的 JSON 中提取 delta；没有 delta 返回 nil。
+    nonisolated static func ssePayload(from data: Data) throws -> DeltaPayload? {
         struct Chunk: Decodable {
             struct Choice: Decodable {
-                struct Delta: Decodable { let content: String? }
+                struct Delta: Decodable {
+                    let content: String?
+                    let reasoningContent: String?
+
+                    enum CodingKeys: String, CodingKey {
+                        case content
+                        case reasoningContent = "reasoning_content"
+                    }
+                }
                 let delta: Delta?
             }
             let choices: [Choice]
         }
-        return try JSONDecoder().decode(Chunk.self, from: data).choices.first?.delta?.content
+        guard let delta = try JSONDecoder().decode(Chunk.self, from: data).choices.first?.delta else {
+            return nil
+        }
+        return DeltaPayload(reasoning: delta.reasoningContent, content: delta.content)
+    }
+
+    /// 从单个 SSE chunk 的 JSON 中提取 delta.content；无内容返回 nil。
+    nonisolated static func deltaContent(from data: Data) throws -> String? {
+        try ssePayload(from: data)?.content
     }
 }

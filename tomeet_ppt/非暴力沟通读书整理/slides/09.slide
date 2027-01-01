@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第五章 · 感受的根源</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      感受的根源在自己身上：四种选择，两条出路
+    </Text>
+
+    <Text style={{ fontSize: 16, color: '#6A6560', marginTop: 20 }}>听到不中听的话时，我们有四种选择：</Text>
+    <Box style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
+      <Box style={{ width: '48.5%', display: 'flex', flexDirection: 'row', marginRight: '3%', marginBottom: 18 }}>
+        <Text style={{ fontSize: 26, color: '#6A6560', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>①</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>责备自己</Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 4, lineHeight: 1.55 }}>内疚、惭愧，甚至厌恶自己</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '48.5%', display: 'flex', flexDirection: 'row', marginBottom: 18 }}>
+        <Text style={{ fontSize: 26, color: '#6A6560', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>②</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>指责他人</Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 4, lineHeight: 1.55 }}>"你才自私！"——恼怒、争吵</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '48.5%', display: 'flex', flexDirection: 'row', marginRight: '3%', marginBottom: 18 }}>
+        <Text style={{ fontSize: 26, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>③</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>体会自己的感受和需要</Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 4, lineHeight: 1.55 }}>"我有些伤心，因为我看重信任和接纳。"</Text>
+        </Box>
+      </Box>
+      <Box style={{ width: '48.5%', display: 'flex', flexDirection: 'row', marginBottom: 18 }}>
+        <Text style={{ fontSize: 26, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>④</Text>
+        <Box style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>体会他人的感受和需要</Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 4, lineHeight: 1.55 }}>"他伤心，可能是需要体贴和支持。"</Text>
+        </Box>
+      </Box>
+    </Box>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+    <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 24 }}>
+      <Text style={{ fontSize: 26, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 330, lineHeight: 1.4 }}>我（感到）……<br />因为我……</Text>
+      <Box style={{ flex: 1, paddingLeft: 40 }}>
+        <Text style={{ fontSize: 15, color: '#6A6560', lineHeight: 1.65 }}>甲："你昨晚没来，令我失望。"——感受由他人的行为引起</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>乙："你昨晚没来，我很失望，<span style={{ fontWeight: 'bold' }}>因为我想和你说一些烦心事</span>。"——感受源于自己的愿望</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 24 }} />
+    <Box style={{ marginTop: 22 }}>
+      <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>人人共有的需要 · 促进生命健康成长的要素</Text>
+      <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 12 }}>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>自由选择</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>庆祝</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>言行一致</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>滋养身体</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>玩耍</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px', marginRight: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>情意相通</Text></Box>
+        <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '7px 15px' }}><Text style={{ fontSize: 14, color: '#302A28' }}>相互依存</Text></Box>
+      </Box>
+      <Text style={{ fontSize: 15, color: '#302A28', marginTop: 16, lineHeight: 1.6 }}>
+        批评往往暗含期待——"你从不理解我"实际是在说：我渴望理解。直接说出需要，别人更可能作出积极的回应。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>09 · 20</Text>
+  </Box>
+</Slide>

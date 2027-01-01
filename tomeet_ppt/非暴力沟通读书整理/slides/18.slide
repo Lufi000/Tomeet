@@ -1,0 +1,54 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第十三章 · 表达感激</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      感激也要具体：说出行为、需要和心情
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 24 }}>
+      <Text style={{ fontSize: 16, color: '#522C24', fontWeight: 'bold', width: 140, lineHeight: 1.6 }}>赞扬的陷阱</Text>
+      <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.7 }}>
+        "你真了不起！"——赞扬很少揭示内心活动，却把我们放在了裁判的位置。用赞扬去操纵他人时，人们一旦察觉，就会产生逆反，连由衷的感激也变得可疑。
+      </Text>
+    </Box>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 30 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>①</Text>
+        <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>对方做了什么</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"你今天在研讨班中提到的这两个观点。"</Text>
+      </Box>
+      <Box style={{ width: 40 }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>②</Text>
+        <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>哪些需要得到了满足</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"我一直在寻找和儿子沟通的办法。"</Text>
+      </Box>
+      <Box style={{ width: 40 }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>③</Text>
+        <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>我们的心情如何</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"我很欣喜，对将来更有信心了。"</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 30 }} />
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 26, flex: 1 }}>
+      <Text style={{ fontSize: 16, color: '#522C24', fontWeight: 'bold', width: 140, lineHeight: 1.6 }}>接受感激</Text>
+      <Box style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, color: '#302A28', lineHeight: 1.7 }}>
+          不自我膨胀（相信自己比别人优越），也不假谦虚（耸耸肩说"哦，这没什么"）。意识到自己的能力是生命赋予的，就能同时避免两者——与对方一起庆祝生命的美。
+        </Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 14, lineHeight: 1.7 }}>
+          在舅舅去世前，他终于说出了从未说出口的感激。三周后舅舅离世——此后家人每天为他读那首诗。<span style={{ color: '#522C24', fontWeight: 'bold' }}>即使人们在听到感激时会尴尬，他们也想听到明确的表达。</span>
+        </Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>18 · 20</Text>
+  </Box>
+</Slide>

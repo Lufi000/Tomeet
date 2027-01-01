@@ -62,25 +62,21 @@ struct DiscoveryAITests {
 
     // MARK: - Prompt & cache key
 
-    @Test func promptCarriesPreferencesHistoryAndLanguage() {
+    @Test func promptCarriesQueryHistoryAndLanguage() {
         var preference = DiscoveryPreference()
-        preference.themes = ["history"]
         preference.query = "Rome"
-        preference.maxMinutes = 300
         let history = [DiscoveryHistoryItem(bookID: UUID(), title: "Meditations", themes: ["philosophy"])]
 
         let prompt = DiscoveryPrompt.userMessage(
             preference: preference,
             history: history,
-            themeNames: ["history": "History", "philosophy": "Philosophy"],
+            themeNames: ["philosophy": "Philosophy"],
             language: "Simplified Chinese (zh-Hans)",
             limit: 4
         )
 
         #expect(prompt.contains("Recommend 4 books"))
-        #expect(prompt.contains("History"))
         #expect(prompt.contains("Rome"))
-        #expect(prompt.contains("300"))
         #expect(prompt.contains("Meditations"))
         #expect(prompt.contains("Philosophy"))
         #expect(prompt.contains("Simplified Chinese (zh-Hans)"))
@@ -90,21 +86,21 @@ struct DiscoveryAITests {
         #expect(prompt.contains("\"stage\""))
     }
 
-    @Test func cacheKeyChangesWithPreferenceHistoryAndLanguage() {
+    @Test func cacheKeyChangesWithQueryHistoryAndLanguage() {
         let id = UUID()
         let history = [DiscoveryHistoryItem(bookID: id, title: "Meditations", themes: ["philosophy"])]
         let base = DiscoveryPrompt.cacheKey(preference: .all, history: history, language: "English (en)", limit: 6)
 
-        var themed = DiscoveryPreference.all
-        themed.themes = ["history"]
-        let themedKey = DiscoveryPrompt.cacheKey(preference: themed, history: history, language: "English (en)", limit: 6)
+        var queried = DiscoveryPreference.all
+        queried.query = "Rome"
+        let queriedKey = DiscoveryPrompt.cacheKey(preference: queried, history: history, language: "English (en)", limit: 6)
 
         let otherHistory = [DiscoveryHistoryItem(bookID: id, title: "Meditations", themes: ["philosophy"]),
                             DiscoveryHistoryItem(bookID: UUID(), title: "Republic", themes: ["politics"])]
         let historyKey = DiscoveryPrompt.cacheKey(preference: .all, history: otherHistory, language: "English (en)", limit: 6)
         let languageKey = DiscoveryPrompt.cacheKey(preference: .all, history: history, language: "Japanese (ja)", limit: 6)
 
-        #expect(base != themedKey)
+        #expect(base != queriedKey)
         #expect(base != historyKey)
         #expect(base != languageKey)
     }
@@ -188,5 +184,153 @@ struct DiscoveryAITests {
         } catch {
             Issue.record("Unexpected error: \(error)")
         }
+    }
+
+    // MARK: - Refinement
+
+    @Test func promptWithRefinementCarriesPreviousListInstructionAndSchema() {
+        let previous = [
+            AIRecommendation(title: "Meditations", author: "Marcus Aurelius", reason: "Start here.", stage: "入门"),
+            AIRecommendation(title: "Atomic Habits", author: "James Clear", reason: "Apply it.", stage: "应用"),
+        ]
+        let prompt = DiscoveryPrompt.userMessage(
+            preference: .all,
+            history: [],
+            themeNames: [:],
+            language: "Simplified Chinese (zh-Hans)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "换中文书", previous: previous)
+        )
+
+        #expect(prompt.contains("Revision request"))
+        #expect(prompt.contains("Previous book list:"))
+        #expect(prompt.contains("\"Meditations\""))
+        #expect(prompt.contains("[stage: 入门]"))
+        #expect(prompt.contains("换中文书"))
+        #expect(prompt.contains("\"stage\""))
+        #expect(prompt.contains("JSON array"))
+        #expect(prompt.contains("Simplified Chinese (zh-Hans)"))
+    }
+
+    @Test func cacheKeyIncludesRefinementInstructionAndPreviousList() {
+        let previousA = [AIRecommendation(title: "Book A", author: "Author A", reason: "R", stage: "入门")]
+        let previousB = [AIRecommendation(title: "Book B", author: "Author B", reason: "R", stage: "入门")]
+        let previousWithDifferentStage = [
+            AIRecommendation(title: "Book A", author: "Author A", reason: "R", stage: "进阶")
+        ]
+        let base = DiscoveryPrompt.cacheKey(preference: .all, history: [], language: "English (en)", limit: 6)
+        let refine = DiscoveryPrompt.cacheKey(
+            preference: .all,
+            history: [],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "Make it easier", previous: previousA)
+        )
+        let refineSameNormalized = DiscoveryPrompt.cacheKey(
+            preference: .all,
+            history: [],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "  make it easier ", previous: previousA)
+        )
+        let otherInstruction = DiscoveryPrompt.cacheKey(
+            preference: .all,
+            history: [],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "Use Chinese books", previous: previousA)
+        )
+        let otherPreviousList = DiscoveryPrompt.cacheKey(
+            preference: .all,
+            history: [],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "Make it easier", previous: previousB)
+        )
+        let otherPreviousStage = DiscoveryPrompt.cacheKey(
+            preference: .all,
+            history: [],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "Make it easier", previous: previousWithDifferentStage)
+        )
+
+        #expect(base != refine)
+        #expect(refine == refineSameNormalized)
+        #expect(refine != otherInstruction)
+        #expect(refine != otherPreviousList)
+        #expect(refine != otherPreviousStage)
+    }
+
+    @Test func servicePassesRefinementContextToModel() async throws {
+        let chat = CapturingChatService(
+            reply: #"[{"title":"A","author":"B","reason":"C","stage":"入门"}]"#
+        )
+        let previous = [AIRecommendation(title: "Old Book", author: "Old Author", reason: "R", stage: "进阶")]
+        let items = try await DiscoveryRecommendationService.generate(
+            using: chat,
+            preference: .all,
+            history: [],
+            themeNames: [:],
+            language: "English (en)",
+            limit: 6,
+            refinement: DiscoveryRefinement(instruction: "Make it easier", previous: previous)
+        )
+        #expect(items.map(\.title) == ["A"])
+        let prompt = try #require(chat.messages.first?.text)
+        #expect(prompt.contains("Old Book"))
+        #expect(prompt.contains("Make it easier"))
+        #expect(prompt.contains("Previous book list"))
+    }
+
+    private final class CapturingChatService: ChatService, @unchecked Sendable {
+        private let lock = NSLock()
+        private var captured: [ChatMessage] = []
+        private let reply: String
+
+        init(reply: String) {
+            self.reply = reply
+        }
+
+        var messages: [ChatMessage] {
+            lock.lock()
+            defer { lock.unlock() }
+            return captured
+        }
+
+        func replyStream(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<String, Error> {
+            lock.lock()
+            captured = messages
+            lock.unlock()
+            let reply = reply
+            return AsyncThrowingStream { continuation in
+                continuation.yield(reply)
+                continuation.finish()
+            }
+        }
+    }
+
+    // MARK: - Reading list store
+
+    @Test func readingListStorePersistsDedupesAndRemoves() {
+        let suiteName = "discovery-reading-list-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = DiscoveryReadingListStore(defaults: defaults)
+        #expect(store.load().isEmpty)
+
+        let first = AIRecommendation(title: "Book A", author: "Author A", reason: "Reason A", stage: "入门")
+        let second = AIRecommendation(title: "Book B", author: "Author B", reason: "Reason B", stage: "进阶")
+
+        store.save([first, second, first, AIRecommendation(title: " book a ", author: "AUTHOR A", reason: "dup")])
+        let reopened = DiscoveryReadingListStore(defaults: defaults)
+        #expect(reopened.load() == [first, second])
+
+        reopened.save([second])
+        #expect(reopened.load() == [second])
+
+        reopened.save([])
+        #expect(reopened.load().isEmpty)
     }
 }

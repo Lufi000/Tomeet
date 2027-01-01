@@ -16,14 +16,16 @@ enum DiscoveryRecommendationService {
                          history: [DiscoveryHistoryItem],
                          themeNames: [String: String],
                          language: String,
-                         limit: Int) async throws -> [AIRecommendation] {
+                         limit: Int,
+                         refinement: DiscoveryRefinement? = nil) async throws -> [AIRecommendation] {
         try await generate(
             using: makeChatService(),
             preference: preference,
             history: history,
             themeNames: themeNames,
             language: language,
-            limit: limit
+            limit: limit,
+            refinement: refinement
         )
     }
 
@@ -32,14 +34,21 @@ enum DiscoveryRecommendationService {
                          history: [DiscoveryHistoryItem],
                          themeNames: [String: String],
                          language: String,
-                         limit: Int) async throws -> [AIRecommendation] {
+                         limit: Int,
+                         refinement: DiscoveryRefinement? = nil) async throws -> [AIRecommendation] {
         let prompt = DiscoveryPrompt.userMessage(
             preference: preference,
             history: history,
             themeNames: themeNames,
             language: language,
-            limit: limit
+            limit: limit,
+            refinement: refinement
         )
+#if DEBUG
+        if refinement != nil {
+            NSLog("%@", "[Discover] refinement prompt: \(prompt.replacingOccurrences(of: "\n", with: " | "))")
+        }
+#endif
         let message = ChatMessage(role: .user, text: prompt)
         var reply = ""
         do {
@@ -108,5 +117,37 @@ struct DiscoveryRecommendationCache {
               let entries = try? JSONDecoder().decode([Entry].self, from: data)
         else { return [] }
         return entries
+    }
+}
+
+/// 发现页「加入待读」清单的持久化存储。
+///
+/// 只保存 AI 返回的书名 / 作者 / 阶段 / 理由，不关联本地 `Book`（推荐来自模型，
+/// 本地书架可能根本没有这本书），因此用 UserDefaults JSON 轻量存储，不新增 SwiftData 模型。
+struct DiscoveryReadingListStore {
+    static let storageKey = "discovery.ai.readingList.v1"
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    func load() -> [AIRecommendation] {
+        guard let data = defaults.data(forKey: Self.storageKey),
+              let items = try? JSONDecoder().decode([AIRecommendation].self, from: data)
+        else { return [] }
+        return Self.unique(items)
+    }
+
+    func save(_ items: [AIRecommendation]) {
+        guard let data = try? JSONEncoder().encode(Self.unique(items)) else { return }
+        defaults.set(data, forKey: Self.storageKey)
+    }
+
+    /// `AIRecommendation.id` 由归一化的书名 + 作者生成，用于去重并保持原有顺序。
+    private static func unique(_ items: [AIRecommendation]) -> [AIRecommendation] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.id).inserted }
     }
 }

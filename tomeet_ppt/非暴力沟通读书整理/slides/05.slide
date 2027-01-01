@@ -1,0 +1,55 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第一章 · 让爱融入生活</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      爱不靠运气：它是一种可以练习的能力
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ flex: 1.15, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingRight: 48 }}>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>定义</Text>
+          <Text style={{ fontSize: 18, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>
+            非暴力沟通（NVC）：依照它来谈话和聆听，能使我们情意相通、乐于互助。它不只是沟通方式，更是一种持续的提醒——专注于我们人生追求的方向。
+          </Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>两个追问 · 始于 1943 年底特律的种族冲突</Text>
+          <Text style={{ fontSize: 21, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 12, lineHeight: 1.5 }}>是什么使我们难以体会到心中的爱，以至互相伤害？</Text>
+          <Text style={{ fontSize: 21, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 10, lineHeight: 1.5 }}>是什么让有些人身处敌意，仍能心存爱意？</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>给予的本质</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>
+            真诚助人时，丰富他人生命的愿望得到了满足——给予出于由衷的喜悦，施者与受者同时受益，受者没有心理负担。
+          </Text>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Box style={{ background: '#E7E3D2', borderRadius: 16, padding: '28px 32px' }}>
+          <Text style={{ fontSize: 18, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', lineHeight: 1.75 }}>
+            "我不会轻易害怕。那不是我勇敢，而是我知道，他们也是人，我必须用心理解他们的行为。……他那么痛苦，一旦为所欲为，是多么危险！"
+          </Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 14 }}>—— 艾提·海勒申，集中营日记</Text>
+        </Box>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em', marginTop: 28 }}>用在哪里</Text>
+        <Box style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>亲密关系</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>家庭</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>学校</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>组织机构</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>心理辅导</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>外交与商业谈判</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12, marginBottom: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>争论与冲突</Text></Box>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>05 · 20</Text>
+  </Box>
+</Slide>

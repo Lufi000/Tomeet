@@ -1,0 +1,44 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第十二章 · 重获生活的热情</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      不再问"我哪里有毛病"，改问"我需要什么"
+    </Text>
+
+    <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 18 }}>沮丧，是激烈的内心冲突——让两个声音都用四要素说话，僵局就松动了：</Text>
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 16 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: 28 }}>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.08em' }}>声音一 · "职业女性"</Text>
+        <Text style={{ fontSize: 15, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"我应该在工作上投入更多时间，我的才干都白白浪费了。"</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>用四要素说："为了照顾孩子，我留在家里，我有点心灰意冷，因为我看重成就感。我想，现在可以去找份兼职。"</Text>
+      </Box>
+      <Box style={{ width: 1, background: '#CFC9B4' }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 28 }}>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.08em' }}>声音二 · "负责任的母亲"</Text>
+        <Text style={{ fontSize: 15, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"你是两个孩子的母亲，都没法照顾好他们，还好意思谈别的？"</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>用四要素说："想到上班的事，我好害怕，因为我要确保孩子们得到很好的照顾——请位好保姆，下班后好好陪他们。"</Text>
+      </Box>
+    </Box>
+    <Text style={{ fontSize: 15, color: '#302A28', marginTop: 18, lineHeight: 1.6 }}>
+      她大大松了一口气——不再批评和指责自己，把注意力放回自己的感受和需要上，静下心采取行动。
+    </Text>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 26 }} />
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 26, flex: 1 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: 40 }}>
+        <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold' }}>心灵环保</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.7 }}>头痛时不再盘问"我做错了什么"，改问<span style={{ color: '#522C24', fontWeight: 'bold' }}>"我现在需要做什么来缓解"</span>。开车遇到慢车，体会对方也许惊慌失措、需要谅解——不再按喇叭。</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold' }}>用体会代替诊断</Text>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.7 }}>不贴标签、不急于分析"有什么毛病"，专注彼此此刻的感受和需要。当人不被当作诊断的对象，通常都会有积极的反应。</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>17 · 20</Text>
+  </Box>
+</Slide>

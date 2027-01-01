@@ -54,6 +54,7 @@ struct RandomNoteWidgetEntryView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Another Note")
                 }
+                .widgetURL(WidgetNoteDeepLink.url(for: note))
             } else {
                 RandomNoteEmptyView()
             }

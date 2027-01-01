@@ -1,0 +1,46 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'row' }}>
+    <Box style={{ width: 320, display: 'flex', flexDirection: 'column', paddingTop: 8 }}>
+      <Text style={{ fontSize: 64, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.15 }}>目 录</Text>
+      <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.35em', marginTop: 18 }}>CONTENTS</Text>
+      <Box style={{ width: 40, height: 2, background: '#CDA263', marginTop: 26 }} />
+    </Box>
+
+    <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '20px 0' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 84, lineHeight: 1.2 }}>01</Text>
+        <Text style={{ fontSize: 22, color: '#302A28', fontWeight: 'bold', flex: 1 }}>缘起：暴力从语言开始</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', width: 150 }}>第 1 – 2 章</Text>
+        <Text style={{ fontSize: 16, color: '#6A6560', width: 90, textAlign: 'right' }}>P04 – 06</Text>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '20px 0' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 84, lineHeight: 1.2 }}>02</Text>
+        <Text style={{ fontSize: 22, color: '#302A28', fontWeight: 'bold', flex: 1 }}>表达：诚实说出四要素</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', width: 150 }}>第 3 – 6 章</Text>
+        <Text style={{ fontSize: 16, color: '#6A6560', width: 90, textAlign: 'right' }}>P07 – 11</Text>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '20px 0' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 84, lineHeight: 1.2 }}>03</Text>
+        <Text style={{ fontSize: 22, color: '#302A28', fontWeight: 'bold', flex: 1 }}>倾听：全身心体会他人</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', width: 150 }}>第 7 – 8 章</Text>
+        <Text style={{ fontSize: 16, color: '#6A6560', width: 90, textAlign: 'right' }}>P12 – 13</Text>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '20px 0' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 84, lineHeight: 1.2 }}>04</Text>
+        <Text style={{ fontSize: 22, color: '#302A28', fontWeight: 'bold', flex: 1 }}>向内：与自己和解</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', width: 150 }}>第 9 – 13 章</Text>
+        <Text style={{ fontSize: 16, color: '#6A6560', width: 90, textAlign: 'right' }}>P14 – 18</Text>
+      </Box>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '20px 0' }}>
+        <Text style={{ fontSize: 32, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 84, lineHeight: 1.2 }}>05</Text>
+        <Text style={{ fontSize: 22, color: '#302A28', fontWeight: 'bold', flex: 1 }}>收束：带回生活的模式</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', width: 150 }}>附录 · 后记</Text>
+        <Text style={{ fontSize: 16, color: '#6A6560', width: 90, textAlign: 'right' }}>P19 – 20</Text>
+      </Box>
+    </Box>
+  </Box>
+</Slide>

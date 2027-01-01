@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tomeet Book Knowledge Card v1.2",
+  "description": "书知识结构化卡片。推荐人与理由配对为「推荐人 ***理由***」；内容要领=使命 + 逻辑与依据（骨肉合并）+ 推荐为什么要读这本书；新增 language 覆盖主要原书语种。数据层与模型先验层严格分离。",
+  "type": "object",
+  "required": ["schema_version", "subject_id", "title", "author", "language", "author_background", "recommendations", "essence", "related_classics", "quotations", "provenance"],
+  "properties": {
+    "schema_version": {"const": "1.2"},
+    "subject_id": {"type": "string"},
+    "title": {"type": "string"},
+    "author": {"type": ["string", "null"]},
+    "translator": {"type": ["string", "null"]},
+    "publisher": {"type": ["string", "null"]},
+    "publish_year": {"type": ["integer", "null"]},
+    "isbn": {"type": ["string", "null"]},
+    "rating": {"type": ["number", "null"]},
+    "rating_count": {"type": ["integer", "null"]},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "source_tag": {"type": "string"},
+    "douban_url": {"type": "string"},
+    "cover_url": {"type": ["string", "null"]},
+    "knowledge_source": {"enum": ["source_data", "model_prior", "hybrid"]},
+    "verify_status": {"enum": ["verified", "needs_check", "conflict_with_source"]},
+
+    "language": {
+      "type": "object",
+      "description": "原书语种与本版语种；覆盖主要语种，无法判定时标「未确定」而非猜测。",
+      "properties": {
+        "original": {"$ref": "#/$defs/language"},
+        "edition": {"type": "string"},
+        "translated": {"type": "boolean"},
+        "basis": {"type": "array", "items": {"enum": ["author_country", "translator_present", "title_script", "no_translator", "source_tag", "model_prior"]}},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "knowledge_source": {"$ref": "#/$defs/knowledge_source"}
+      }
+    },
+
+    "author_background": {
+      "type": "object",
+      "description": "作者背景：国籍、身份、资历；仅取显式陈述或标注模型先验。",
+      "properties": {
+        "country": {"type": ["string", "null"]},
+        "identity": {"type": ["string", "null"]},
+        "credentials": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "knowledge_source": {"$ref": "#/$defs/knowledge_source"},
+        "verify_status": {"enum": ["verified", "needs_check"]},
+        "status": {"$ref": "#/$defs/status"},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+
+    "recommendations": {
+      "type": "array",
+      "description": "推荐人与其推荐理由配对，展示格式：推荐人 ***理由***；同时保留正反立场。",
+      "items": {
+        "type": "object",
+        "required": ["recommender", "reason", "source"],
+        "properties": {
+          "recommender": {"type": "string"},
+          "kind": {"enum": ["作序", "名人推荐", "媒体推荐", "出版方", "读者推荐", "通识推荐", "编辑推荐", "译者推荐", "作者推荐"]},
+          "affiliation": {"type": ["string", "null"]},
+          "reason": {"type": "string"},
+          "vote_count": {"type": ["integer", "null"]},
+          "source": {"enum": ["summary", "comment", "model_prior"]},
+          "stance": {"enum": ["positive", "critical"]}
+        }
+      }
+    },
+
+    "essence": {
+      "type": "object",
+      "description": "内容要领：使命 → 逻辑与依据（骨肉合并）→ 推荐为什么要读这本书。",
+      "properties": {
+        "genre_mode": {
+          "enum": ["argumentative", "literary", "narrative"],
+          "description": "论说书=论点推进；文学书=故事线/情感推进，只用大白话，不堆术语。"
+        },
+        "mission": {
+          "type": "object",
+          "description": "使命：这本书要解决的人生大问题，一句话大白话。",
+          "properties": {
+            "text": {"type": ["string", "null"]},
+            "life_question": {"type": ["string", "null"]},
+            "evidence": {"type": "array", "items": {"type": "string"}},
+            "knowledge_source": {"$ref": "#/$defs/knowledge_source"},
+            "status": {"$ref": "#/$defs/status"},
+            "confidence": {"$ref": "#/$defs/confidence"}
+          }
+        },
+        "logic_and_evidence": {
+          "type": "array",
+          "description": "骨肉合并：每一步逻辑紧跟它的依据（数据/案例/逸闻/调查/文本句/读者回响）。",
+          "items": {
+            "type": "object",
+            "required": ["step", "logic", "evidence"],
+            "properties": {
+              "step": {"type": "integer"},
+              "logic": {"type": "string"},
+              "evidence": {"type": "array", "items": {"type": "string"}},
+              "evidence_kinds": {
+                "type": "array",
+                "items": {"enum": ["data", "case", "anecdote", "survey", "experiment", "tool", "text", "reception"]}
+              },
+              "knowledge_source": {"$ref": "#/$defs/knowledge_source"}
+            }
+          }
+        },
+        "why_read": {
+          "type": "object",
+          "description": "替代「一句话总结升华」：明确回答为什么要读这本书，并给出适配/不适配边界。",
+          "properties": {
+            "text": {"type": ["string", "null"]},
+            "fit_for": {"type": "string"},
+            "not_fit_for": {"type": "string"},
+            "evidence": {"type": "array", "items": {"type": "string"}},
+            "knowledge_source": {"$ref": "#/$defs/knowledge_source"},
+            "status": {"$ref": "#/$defs/status"}
+          }
+        }
+      }
+    },
+
+    "related_classics": {
+      "type": "array",
+      "description": "关联经典书目：文本显式提及 + 按问题补底座（模型先验）+ 同域自动推荐，均标来源。",
+      "items": {
+        "type": "object",
+        "required": ["title", "relation", "source"],
+        "properties": {
+          "title": {"type": "string"},
+          "author": {"type": ["string", "null"]},
+          "subject_id": {"type": ["string", "null"]},
+          "relation": {"type": "string"},
+          "source": {"enum": ["mentioned_in_text", "model_prior_base", "library_auto"]},
+          "confidence": {"$ref": "#/$defs/confidence"}
+        }
+      }
+    },
+
+    "quotations": {
+      "type": "array",
+      "description": "名言名句：直接引语或明确标注的转述，须标承载来源与核对标记。",
+      "items": {
+        "type": "object",
+        "required": ["text", "source", "verbatim_from_source"],
+        "properties": {
+          "text": {"type": "string"},
+          "attributed_to": {"type": ["string", "null"]},
+          "source": {"enum": ["summary", "comment", "model_prior"]},
+          "source_label": {"type": "string"},
+          "verbatim_from_source": {"type": "boolean"},
+          "verify_against_book": {"const": true}
+        }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "sources": {"type": "array", "items": {"type": "string"}},
+        "comment_count": {"type": "integer"},
+        "summary_chars": {"type": "integer"},
+        "completeness": {"type": "object", "additionalProperties": {"$ref": "#/$defs/status"}},
+        "needs_full_text": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "$defs": {
+    "status": {"enum": ["extracted", "partial", "missing"]},
+    "confidence": {"enum": ["high", "medium", "low"]},
+    "knowledge_source": {"enum": ["source_data", "model_prior", "hybrid"]},
+    "language": {"enum": ["中文", "英语", "日语", "法语", "德语", "俄语", "西班牙语", "意大利语", "韩语", "葡萄牙语", "古希腊语", "拉丁语", "阿拉伯语", "希伯来语", "瑞典语", "丹麦语", "挪威语", "芬兰语", "荷兰语", "波兰语", "捷克语", "匈牙利语", "土耳其语", "孟加拉语", "斯洛文尼亚语", "越南语", "其他", "未确定"]}
+  }
+}

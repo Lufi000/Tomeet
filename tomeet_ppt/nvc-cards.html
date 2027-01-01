@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>非暴力沟通 · 10 张记忆卡</title>
+<style>
+  :root{
+    --paper:#f1eadb;
+    --card:#faf5e9;
+    --ink:#1f1b16;
+    --ink-soft:#5d5345;
+    --line:rgba(31,27,22,.28);
+    --line-strong:rgba(31,27,22,.78);
+    --accent:#a23a28;
+    --serif:"Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --num:"Georgia","Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper)}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+  .sheet{max-width:1160px;margin:0 auto;padding:56px 48px 60px}
+
+  .masthead{border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:28px 0 20px}
+  .kicker{font-family:var(--sans);font-size:12px;letter-spacing:.24em;color:var(--accent);margin:0 0 18px}
+  .masthead h1{font-size:62px;line-height:1.04;letter-spacing:.08em;margin:0;font-weight:700}
+  .masthead .sub{font-size:20px;letter-spacing:.04em;margin:14px 0 0;color:var(--ink)}
+  .meta{display:flex;justify-content:space-between;gap:28px;font-family:var(--sans);font-size:12px;line-height:1.7;color:var(--ink-soft);margin-top:24px}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:16px 0 20px;font-family:var(--sans);font-size:12px;color:var(--ink-soft)}
+  .btn{appearance:none;background:transparent;border:1px solid var(--line-strong);color:var(--ink);font-family:var(--sans);font-size:12px;letter-spacing:.08em;padding:7px 14px;cursor:pointer}
+  .btn:hover{background:var(--ink);color:var(--paper)}
+
+  .deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .card{background:var(--card);border:1px solid var(--line-strong);padding:24px 28px 20px;display:flex;flex-direction:column;break-inside:avoid}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
+  .no{font-family:var(--num);font-size:34px;line-height:1;color:var(--accent)}
+  .chapter{font-family:var(--sans);font-size:11.5px;letter-spacing:.1em;color:var(--ink-soft);text-align:right}
+  .q{font-size:21px;line-height:1.55;font-weight:700;margin:0 0 14px;letter-spacing:.01em}
+  .a{font-size:15.5px;line-height:1.92;margin:0 0 16px;text-align:justify}
+  .a strong{font-weight:700;box-shadow:inset 0 -2px 0 rgba(162,58,40,.32)}
+
+  .notes{border-top:1px solid var(--line);padding-top:13px;font-size:13.5px;line-height:1.82}
+  .notes p{margin:0 0 9px;padding-left:76px;position:relative}
+  .notes p:last-child{margin-bottom:0}
+  .notes .tag{position:absolute;left:0;top:4px;font-family:var(--sans);font-size:10.5px;line-height:16px;letter-spacing:.1em;color:var(--accent);border:1px solid currentColor;padding:0 5px;white-space:nowrap}
+  .src{font-family:var(--sans);font-size:11px;letter-spacing:.04em;color:var(--ink-soft);margin:13px 0 0;padding-top:9px;border-top:1px dotted var(--line)}
+
+  body.masked .a, body.masked .notes{visibility:hidden}
+  body.masked .card{background-image:repeating-linear-gradient(0deg, transparent 0 31px, rgba(31,27,22,.06) 31px 32px)}
+
+  .colophon{margin-top:30px;border-top:1px solid var(--ink);padding-top:15px;display:flex;justify-content:space-between;gap:32px;font-family:var(--sans);font-size:11.5px;line-height:1.8;color:var(--ink-soft)}
+  .colophon p{margin:0}
+
+  @media (max-width:880px){
+    .sheet{padding:36px 20px 40px}
+    .masthead h1{font-size:46px}
+    .meta{flex-direction:column;gap:6px}
+    .deck{grid-template-columns:1fr}
+    .notes p{padding-left:0}
+    .notes .tag{position:static;display:inline-block;margin:0 6px 2px 0;vertical-align:1px}
+    .toolbar{flex-direction:column;align-items:flex-start;gap:10px}
+    .colophon{flex-direction:column;gap:10px}
+  }
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff}
+    .sheet{max-width:none;padding:0}
+    .toolbar{display:none}
+    .card{background:#fff}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <header class="masthead">
+    <p class="kicker">NONVIOLENT COMMUNICATION · 记忆卡 01—10</p>
+    <h1>非暴力沟通</h1>
+    <p class="sub">10 张先记住、再用出来的知识卡</p>
+    <div class="meta">
+      <span>底本：《非暴力沟通（珍藏版）》马歇尔·卢森堡 著 · 阮胤华 译 · 华夏出版社</span>
+      <span>方法：闭卷提取 · 间隔复习（学完 / 1 天 / 3 天 / 7 天 / 14 天 / 30 天）</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <span>用法：只看问题，先出声或动笔回答，再对照答案；答不出、答不全的卡进入下一轮。</span>
+    <button class="btn" id="maskBtn" type="button">遮住答案 · 自测模式</button>
+  </div>
+
+  <section class="deck" aria-label="十张知识卡">
+
+    <article class="card" id="c01">
+      <div class="card-head"><span class="no">01</span><span class="chapter">第一章 · 非暴力沟通的要素</span></div>
+      <h2 class="q">NVC 的四个要素是什么？它们分别回答哪一个问题？</h2>
+      <p class="a"><strong>观察</strong>（我看到、听到的事实）→ <strong>感受</strong>（我的心情）→ <strong>需要</strong>（哪种需要引起了感受）→ <strong>请求</strong>（我希望你具体做什么）。先摆事实，再说心情和需要，最后提出可执行的请求。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>母亲对孩子说：“看到咖啡桌下的两只脏袜子和电视机旁的三只，我不太高兴，因为我看重整洁。你是否愿意将袜子拿到房间或放进洗衣机？”</p>
+        <p><span class="tag">常见错法</span>把四要素当成让人就范的话术公式。书里强调：NVC 是为了在诚实和倾听的基础上与人联系，不是为了改变别人来迎合我们。</p>
+        <p><span class="tag">IF–THEN</span>下次想开口抱怨前，先在脑子里过一遍四格：事实 → 心情 → 需要 → 请求，再开口。</p>
+      </div>
+      <p class="src">出处 · 第一章「让爱融入生活」/ 非暴力沟通的要素</p>
+    </article>
+
+    <article class="card" id="c02">
+      <div class="card-head"><span class="no">02</span><span class="chapter">第三章 · 区分观察和评论</span></div>
+      <h2 class="q">把“你总是迟到”改成一句只有观察、没有评论的话；NVC 为什么坚持这个区分？</h2>
+      <p class="a">“这周的三次会议，你有两次迟到。”——要点是具体时间、具体行为，像摄像机拍到的那样。把观察和评论混在一起，对方听到的往往是<strong>批评</strong>，于是防御或反驳，而不是回应事实。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>“欧文是个差劲的前锋”→“欧文在过去的 5 场比赛中没有进一个球”。书里还提醒：“总是、从不、经常、很少”多半是评论（“你总是很忙”），带上次数和时段才算观察。</p>
+        <p><span class="tag">常见错法</span>用“总是、从不、经常、很少”给人贴标签，却以为自己在陈述事实。</p>
+        <p><span class="tag">IF–THEN</span>下次想说“你总是……”时，先改成“这周有几次……”并说出具体发生的事。</p>
+      </div>
+      <p class="src">出处 · 第三章「区分观察和评论」/ 区分观察和评论</p>
+    </article>
+
+    <article class="card" id="c03">
+      <div class="card-head"><span class="no">03</span><span class="chapter">第四章 · 体会和表达感受</span></div>
+      <h2 class="q">“我觉得你不爱我”是感受还是想法？哪一种才算 NVC 说的“感受”？</h2>
+      <p class="a">是<strong>想法</strong>——对对方态度的判断，不是感受。感受是情绪词：“你要离开，我很难过”“我进来时你没打招呼，我感到孤单”。一个自检：句子里藏着“我觉得你……”“我被误解、被忽略”的，多半是判断；“我觉得”常常只是“我认为”的替身。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>太太说“我觉得我嫁给了一堵墙”，马歇尔把它翻译成：“你是不是感到孤单，希望先生多体贴你呢？”</p>
+        <p><span class="tag">常见错法</span>把“被忽视、被误解、没人理解、不够重视”当感受——它们其实是在说别人做了什么，或自己受了什么待遇。</p>
+        <p><span class="tag">IF–THEN</span>下次脱口而出“我觉得你……”时，停一下，换成“我现在感到______（情绪词）”。</p>
+      </div>
+      <p class="src">出处 · 第四章「体会和表达感受」/ 区分感受和想法</p>
+    </article>
+
+    <article class="card" id="c04">
+      <div class="card-head"><span class="no">04</span><span class="chapter">第五章 · 感受的根源</span></div>
+      <h2 class="q">按 NVC，“你太自私了”背后真正在说什么？用“我……因为我……”把它翻出来。</h2>
+      <p class="a">批评往往暗含着期待：一句指责，常常是<strong>一个没被满足的需要</strong>的笨拙表达。“你太自私了”可能是在说：“我忙了一整天，需要有人搭把手，这让我觉得被支持。”句式：<strong>我（感到）……，因为我（需要）……</strong></p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>“你从不理解我”→ 其实是渴望得到理解；“这个星期你每天都工作到很晚，你喜欢工作，不喜欢我”→ 反映的是她看重亲密关系。书里对比：“你昨晚没来令我失望” vs “我很失望，因为我想和你说些烦心事”。</p>
+        <p><span class="tag">常见错法</span>说“我生气是因为你……”——把感受的根源算到别人头上，对方只会更防备。</p>
+        <p><span class="tag">IF–THEN</span>下次想骂“你太自私了”时，先问自己“我哪个需要落空了”，再把这个需要说出口。</p>
+      </div>
+      <p class="src">出处 · 第五章「感受的根源」/ 批评暗含着期待 · “我（感到）……因为我……”</p>
+    </article>
+
+    <article class="card" id="c05">
+      <div class="card-head"><span class="no">05</span><span class="chapter">第五章 · 听到不中听的话的四种选择</span></div>
+      <h2 class="q">听到“你从不考虑别人”时，NVC 说我们有哪四种选择？</h2>
+      <p class="a">① <strong>责备自己</strong>（内疚、羞愧：“我真是太自私了”）② <strong>指责对方</strong>（恼怒，回顶“你才自私”）③ <strong>体会自己的感受和需要</strong>（“我有些伤心，因为我看重信任”）④ <strong>体会对方的感受和需要</strong>（“他可能很需要被体贴”）。前两种是自动反应，后两种才是 NVC 主动选的。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>听到“我从未见过像你这么自私的人”，四种内心独白分别是：“我没考虑别人，太自私了”／“你没有权利这么说！”／“我有些伤心，因为我重视信任和接纳”／“他伤心，可能是因为他需要体贴和支持”。</p>
+        <p><span class="tag">常见错法</span>只在前两种之间来回（自责或开战），忘了后两种选项也存在。</p>
+        <p><span class="tag">IF–THEN</span>下次被人怼“你从不考虑别人”时，先在心里数到三，选③或④回应，而不是立刻自责或回击。</p>
+      </div>
+      <p class="src">出处 · 第五章「感受的根源」/ 听到不中听的话：四种选择</p>
+    </article>
+
+    <article class="card" id="c06">
+      <div class="card-head"><span class="no">06</span><span class="chapter">第六章 · 请求帮助</span></div>
+      <h2 class="q">怎么判断你提的是“请求”还是“命令”？一句合格的请求要满足哪两点？</h2>
+      <p class="a">分水岭不在措辞，而在<strong>对方说“不”时你的反应</strong>：若你批评、指责或让对方内疚，那就是命令；若你尊重对方的感受和需要、愿意继续商量，才是请求。合格的请求：① <strong>正向、具体</strong>——说你希望对方做什么，而不是不要做什么；② 是一个<strong>行动</strong>，不是抽象品质。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>女士请先生“少花一些时间在工作上”，三周后先生报了高尔夫球赛——她只说了不想要什么；“我希望你有责任感”太抽象，要追问到“儿子具体做什么才算有责任感”。</p>
+        <p><span class="tag">常见错法</span>请求说得抽象（“你多关心我一点”），对方没法执行；被拒绝就翻脸——那是命令不是请求。</p>
+        <p><span class="tag">IF–THEN</span>下次请人帮忙时，说出一个具体动作；如果对方说“不”，先留意自己是不是正在让他内疚。</p>
+      </div>
+      <p class="src">出处 · 第六章「请求帮助」/ 提出具体的请求 · 请求与命令</p>
+    </article>
+
+    <article class="card" id="c07">
+      <div class="card-head"><span class="no">07</span><span class="chapter">第九章 · 爱自己</span></div>
+      <h2 class="q">把“我不得不做饭”换成 NVC 的“选择”句式；书里为什么要做这个练习？</h2>
+      <p class="a">“<strong>我选择做饭，因为我想要</strong>家人吃得健康／想要一个温暖的家。”三步：① 列出你觉得“不得不做”的事 ② 在每项前加“我选择做” ③ 补全“是因为我想要……”。目的是从恐惧、内疚、义务驱动的“不得不”，回到需要和价值驱动的选择；如果补不出“我想要”，说明这件事也许真的可以不做。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>马歇尔对“写临床报告”填的是“我选择写，是因为我想从中得到收入”，想清楚后再也没写过；对“开车送孩子上学”，他找到的理由是“我欣赏这所学校给孩子的教育”，此后开车时心情就不一样了。</p>
+        <p><span class="tag">常见错法</span>嘴上说“我选择”，心里仍是“我不得不”——只是换了措辞，没有找到真正想要的东西。</p>
+        <p><span class="tag">IF–THEN</span>下次心里冒出“我不得不……”时，在句首加上“我选择”，并补一句“因为我想要……”。</p>
+      </div>
+      <p class="src">出处 · 第九章「爱自己」/ 用“选择做”代替“不得不”</p>
+    </article>
+
+    <article class="card" id="c08">
+      <div class="card-head"><span class="no">08</span><span class="chapter">第十章 · 充分表达愤怒</span></div>
+      <h2 class="q">按 NVC，愤怒的核心是什么？充分表达愤怒的四步是什么？</h2>
+      <p class="a">核心是<strong>尚未被满足的需要</strong>；让人愤怒的通常不是别人的行为，而是我们脑子里“他应该认错受罚”的想法。四步：① <strong>停下来，呼吸</strong> ② 留意脑子里的指责（那是想法，不是事实）③ <strong>体会自己的需要</strong> ④ 表达感受和尚未满足的需要。用“<strong>我生气是因为我需要……</strong>”取代“我生气是因为他们……”。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>囚犯约翰说“我生气是因为他们没回应我的请求”，顺着追问才说出真正的需要：“我需要参加那些培训，否则出狱后我还会再进来。”需要一露头，愤怒就让位给了害怕和行动方向。</p>
+        <p><span class="tag">常见错法</span>要么把愤怒压下去，要么冲对方吼；跳过了“停下来—找需要”这两步。</p>
+        <p><span class="tag">IF–THEN</span>下次火上来时，先闭嘴呼吸三次，问自己“我现在需要什么？”，再开口说“我感到……因为我需要……”。</p>
+      </div>
+      <p class="src">出处 · 第十章「充分表达愤怒」/ 为什么我们会生气 · 表达愤怒的步骤</p>
+    </article>
+
+    <article class="card" id="c09">
+      <div class="card-head"><span class="no">09</span><span class="chapter">第七章 · 用全身心倾听</span></div>
+      <h2 class="q">朋友说“我快被老板逼疯了”。NVC 式倾听的第一句是什么？它和普通回应差在哪？</h2>
+      <p class="a">用疑问句反馈你听到的<strong>感受和需要</strong>：“听起来你很憋屈，你希望他看见你的付出，是吗？”普通回应是给建议、安慰、说教、比较或判断（“别想了”“你该去谈”“我比你更惨”）；倾听是<strong>先放下自己的想法和判断，全身心体会对方</strong>，并把理解当成待确认的猜测，而不是下结论。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>太太说“你从不好好听我讲话”，马歇尔的回应是：“听起来，你很失望。你需要体贴，是吗？”太太听完流下了眼泪。书里还列出十种妨碍倾听的回应：建议、比较、说教、安慰、回忆、同情、否定、询问、辩解、纠正。</p>
+        <p><span class="tag">常见错法</span>对方情绪越强，你越急着给方案——对方会觉得没被听懂，问题更谈不下去。</p>
+        <p><span class="tag">IF–THEN</span>下次有人诉苦时，我先忍住不给建议，先问一句：“你是感到……，因为你希望……吗？”</p>
+      </div>
+      <p class="src">出处 · 第七章「用全身心倾听」/ 体会他人的感受和需要 · 给他人反馈</p>
+    </article>
+
+    <article class="card" id="c10">
+      <div class="card-head"><span class="no">10</span><span class="chapter">第十三章 · 表达感激</span></div>
+      <h2 class="q">NVC 式感激要说清哪三件事？请用一句话造一个完整的感谢。</h2>
+      <p class="a">① <strong>对方具体做了什么</strong>使我们的生活得到改善 ② 我们的<strong>哪些需要</strong>因此得到满足 ③ 我们<strong>心情</strong>怎么样。例：“你今天主动帮我分担了报告（行为），我赶方案的需要满足了（需要），我现在轻松多了（心情）。”它与“你真棒、你真细心”的区别是：不评价人，不站裁判位，也不是为了要回报。</p>
+      <div class="notes">
+        <p><span class="tag">书里原例</span>研讨班参加者对马歇尔说：“当你提到那两个观点时，我很欣喜，感到将来有盼头了。我一直在寻找和儿子沟通的办法，这两个观点给了我很大启发。”</p>
+        <p><span class="tag">常见错法</span>只说“谢谢，你真好”——只有评价，没有“行为—需要—心情”，对方不知道自己到底做对了什么。</p>
+        <p><span class="tag">IF–THEN</span>下次想说“谢谢，你真好”时，改成：你做了什么 + 满足了我什么需要 + 我现在的心情。</p>
+      </div>
+      <p class="src">出处 · 第十三章「表达感激」/ 非暴力沟通表达感激的方式</p>
+    </article>
+
+  </section>
+
+  <footer class="colophon">
+    <p>制卡规则：一卡一事 · 问题具体 · 带出处 · 先提取再对照（Wozniak, 1999, 20 Rules of Formulating Knowledge）</p>
+    <p>方法依据：Roediger &amp; Karpicke (2006)；Cepeda et al. (2008)；Dunlosky et al. (2013)　｜　仅据原书章节整理，供个人学习使用</p>
+  </footer>
+
+</main>
+
+<script>
+  (function () {
+    var btn = document.getElementById('maskBtn');
+    btn.addEventListener('click', function () {
+      var masked = document.body.classList.toggle('masked');
+      btn.textContent = masked ? '显示答案与批注' : '遮住答案 · 自测模式';
+    });
+  })();
+</script>
+</body>
+</html>

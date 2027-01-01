@@ -1,0 +1,65 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第三章 · 区分观察和评论</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      把事实和意见分开，对方才听得进去
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ width: 400, display: 'flex', flexDirection: 'column', paddingRight: 48, justifyContent: 'flex-start' }}>
+        <Box style={{ width: 40, height: 2, background: '#CDA263' }} />
+        <Text style={{ fontSize: 24, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 20, lineHeight: 1.6 }}>
+          "不带评论的观察，是人类智力的最高形式。"
+        </Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 14 }}>—— 克里希那穆提，印度哲学家</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 26, lineHeight: 1.7 }}>
+          将观察和评论混为一谈，人们会倾向于听到批评，甚至产生逆反心理。非暴力沟通是动态的语言，不主张绝对化的结论——观察结果总是与特定的时间和情境相关。
+        </Text>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingBottom: 12 }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', width: 280, letterSpacing: '0.1em' }}>观察和评论混为一谈</Text>
+          <Text style={{ fontSize: 14, color: '#522C24', flex: 1, letterSpacing: '0.1em' }}>区分观察（描述事实）</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '15px 0' }}>
+          <Text style={{ fontSize: 16, color: '#6A6560', width: 280, fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"你总是很忙。"</Text>
+          <Text style={{ fontSize: 18, color: '#856940', width: 40, textAlign: 'center' }}>→</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontWeight: 'bold', flex: 1 }}>这周你三个晚上都在加班。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '15px 0' }}>
+          <Text style={{ fontSize: 16, color: '#6A6560', width: 280, fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"米奇花钱大手大脚。"</Text>
+          <Text style={{ fontSize: 18, color: '#856940', width: 40, textAlign: 'center' }}>→</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontWeight: 'bold', flex: 1 }}>米奇上周五买书花了一千元。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '15px 0' }}>
+          <Text style={{ fontSize: 16, color: '#6A6560', width: 280, fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"欧文是个差劲的前锋。"</Text>
+          <Text style={{ fontSize: 18, color: '#856940', width: 40, textAlign: 'center' }}>→</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontWeight: 'bold', flex: 1 }}>过去 5 场比赛，欧文没有进过一个球。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '15px 0' }}>
+          <Text style={{ fontSize: 16, color: '#6A6560', width: 280, fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"你很少配合我。"</Text>
+          <Text style={{ fontSize: 18, color: '#856940', width: 40, textAlign: 'center' }}>→</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontWeight: 'bold', flex: 1 }}>最近 3 次活动，你都没有参加。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '15px 0' }}>
+          <Text style={{ fontSize: 16, color: '#6A6560', width: 280, fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"哥哥昨天无缘无故发脾气。"</Text>
+          <Text style={{ fontSize: 18, color: '#856940', width: 40, textAlign: 'center' }}>→</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', fontWeight: 'bold', flex: 1 }}>哥哥告诉我他生气了，用拳头砸了桌子。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>07 · 20</Text>
+  </Box>
+</Slide>

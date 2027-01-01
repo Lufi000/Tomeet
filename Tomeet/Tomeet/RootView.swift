@@ -1,9 +1,11 @@
+import SwiftData
 import SwiftUI
 
 struct RootView: View {
     private enum RootTab: Hashable { case home, note, discover }
 
     @Environment(AudioPlayerService.self) private var audioPlayer
+    @Environment(\.modelContext) private var modelContext
     @State private var selectedTab: RootTab = .home
     @State private var showLibrary = false
     @State private var showNowPlaying = false
@@ -93,9 +95,48 @@ struct RootView: View {
             #endif
         }
         .tint(Theme.accent)
+        .onOpenURL { open(url: $0) }
         .overlay {
             if let request = bookOpening.request {
                 BookOpenTransition(request: request) { bookOpening.finish() }
+            }
+        }
+    }
+
+    /// 小组件卡片点击：`tomeet://note?kind=...&id=...`。
+    /// 高亮定位到对应章节偏移后打开原书；读后感打开原书（无锚点）；找不到时退回 Note 页。
+    private func open(url: URL) {
+        switch WidgetNoteRouter.destination(for: url, in: modelContext) {
+        case .none:
+            return
+        case .noteTab:
+            showLibrary = false
+            showSettings = false
+            showNowPlaying = false
+            selectedTab = .note
+        case .openBook(let bookID, let location):
+            let id = bookID
+            let descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.id == id })
+            guard let book = try? modelContext.fetch(descriptor).first else {
+                selectedTab = .note
+                return
+            }
+            if let location {
+                book.currentLocation = location.encoded
+                try? modelContext.save()
+            }
+            showLibrary = false
+            showSettings = false
+            showNowPlaying = false
+            // 已有阅读器盖在最上层时先拆再开，让新的 ReaderViewModel 读到刚写入的位置。
+            if bookOpening.request != nil {
+                bookOpening.finish()
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    bookOpening.open(book, from: nil)
+                }
+            } else {
+                bookOpening.open(book, from: nil)
             }
         }
     }

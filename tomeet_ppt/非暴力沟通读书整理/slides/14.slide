@@ -1,0 +1,68 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第九章 · 爱自己</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      停止骂自己：自责说明你有需要没被满足
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingRight: 44 }}>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 15, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', lineHeight: 1.6 }}>"你看你，又把事情搞砸了！真没用！"</Text>
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+            <Text style={{ fontSize: 22, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginRight: 12 }}>↓</Text>
+            <Text style={{ fontSize: 22, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.4 }}>改问：我什么样的需要没有得到满足？</Text>
+          </Box>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.65 }}>忧伤和失望推动我们去满足需要、追逐梦想；羞愧和自责只会带来自我憎恨。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>小心"应该"</Text>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 8, lineHeight: 1.65 }}>"应该"意味着别无选择——它使我们感到无奈和沮丧，同时又心有不甘。顺从这些命令，生活就失去了乐趣。</Text>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 17, color: '#302A28', fontWeight: 'bold' }}>自我宽恕</Text>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 8, lineHeight: 1.65 }}>问自己："我做那件事，是为了满足什么需要？"同时包容两个"我"——后悔的"我"，和当时采取行动的"我"。</Text>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 22, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>用"选择做"代替"不得不"</Text>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 18, justifyContent: 'space-between', flex: 1 }}>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>①</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>列出没意思、却认为自己不得不做的事情。</Text>
+          </Box>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>②</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>在每一项前加上"我选择做"。</Text>
+          </Box>
+          <Box style={{ display: 'flex', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 48, lineHeight: 1.3 }}>③</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', flex: 1, lineHeight: 1.6 }}>填写："我选择做……是因为我想要……"</Text>
+          </Box>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 16, lineHeight: 1.65 }}>
+          <span style={{ fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"我选择写临床报告，是因为我想要收入。"</span>看清动机的那一刻起，他再也没写过一份临床报告——快乐无法形容。
+        </Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em', marginTop: 20 }}>看看自己的动机属于哪一种</Text>
+        <Box style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>为了钱</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>得到赞同</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>逃避惩罚</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>免于羞愧</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>避免内疚</Text></Box>
+          <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>履行职责</Text></Box>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 6, lineHeight: 1.6 }}>出于恐惧或义务去做的事，再有意思也会变得枯燥无味。</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>14 · 20</Text>
+  </Box>
+</Slide>

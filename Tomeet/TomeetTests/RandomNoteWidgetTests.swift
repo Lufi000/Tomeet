@@ -222,7 +222,7 @@ struct RandomNoteWidgetTests {
         context.insert(Highlight(
             bookID: book.id,
             chapterIndex: 0,
-            charOffset: 0,
+            charOffset: 12,
             length: 4,
             color: .blue,
             text: "这是高亮原文",
@@ -285,6 +285,9 @@ struct RandomNoteWidgetTests {
         #expect(notedHighlight.bookTitle == "活着")
         #expect(notedHighlight.color == .blue)
         #expect(notedHighlight.date == highlightDate)
+        #expect(notedHighlight.bookID == book.id)
+        #expect(notedHighlight.chapterIndex == 0)
+        #expect(notedHighlight.charOffset == 12)
 
         let noNoteHighlight = try #require(highlights.first { $0.text == "没有备注的高亮" })
         #expect(noNoteHighlight.bookTitle == "活着")
@@ -301,17 +304,20 @@ struct RandomNoteWidgetTests {
         #expect(reflectionNote.bookTitle == "活着")
         #expect(reflectionNote.color == nil)
         #expect(reflectionNote.date == reflectionDate)
+        #expect(reflectionNote.bookID == book.id)
+        #expect(reflectionNote.chapterIndex == nil)
+        #expect(reflectionNote.charOffset == nil)
     }
 
-    @Test func mirrorEncodesOnlyDisplayFields() throws {
+    @Test func mirrorEncodesOnlyDisplayAndNavigationFields() throws {
         let container = try makeMirrorContainer()
         let context = container.mainContext
         let book = Book(title: "小王子", author: "圣埃克苏佩里", format: .epub)
         context.insert(book)
         context.insert(Highlight(
             bookID: book.id,
-            chapterIndex: 0,
-            charOffset: 0,
+            chapterIndex: 2,
+            charOffset: 34,
             length: 4,
             color: .yellow,
             text: "这是高亮原文",
@@ -322,15 +328,132 @@ struct RandomNoteWidgetTests {
         let notes = try WidgetNoteMirror.snapshot(in: context)
         let data = try JSONEncoder().encode(notes)
         let objects = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        let allowedKeys: Set<String> = ["id", "text", "bookTitle", "kind", "color", "date"]
+        let allowedKeys: Set<String> = [
+            "id", "text", "bookTitle", "kind", "color", "date",
+            "bookID", "chapterIndex", "charOffset"
+        ]
 
         #expect(objects.count == 1)
         for object in objects {
             #expect(Set(object.keys).isSubset(of: allowedKeys))
+            #expect(object["bookID"] as? String == book.id.uuidString)
+            #expect(object["chapterIndex"] as? Int == 2)
+            #expect(object["charOffset"] as? Int == 34)
         }
         let json = String(decoding: data, as: UTF8.self)
         #expect(!json.contains("这是高亮原文"))
-        #expect(!json.contains(book.id.uuidString))
+    }
+
+    @Test func legacyMirrorJSONWithoutNavigationFieldsStillDecodes() throws {
+        let id = UUID()
+        let legacy = """
+        [{"id":"\(id.uuidString)","text":"旧镜像","bookTitle":"书","kind":"highlight","date":1700000000}]
+        """
+        let notes = try JSONDecoder().decode([WidgetNote].self, from: Data(legacy.utf8))
+        #expect(notes.count == 1)
+        #expect(notes[0].id == id)
+        #expect(notes[0].bookID == nil)
+        #expect(notes[0].chapterIndex == nil)
+        #expect(notes[0].charOffset == nil)
+    }
+
+    // MARK: - 点击跳转
+
+    @Test func deepLinkRoundTripsForHighlightAndReflection() throws {
+        let highlight = makeNote(text: "摘句", bookTitle: "小王子", kind: .highlight, color: .yellow)
+        let reflection = makeNote(text: "感想", bookTitle: "活着", kind: .reflection)
+        for note in [highlight, reflection] {
+            let url = WidgetNoteDeepLink.url(for: note)
+            #expect(url.scheme == "tomeet")
+            #expect(WidgetNoteDeepLink.target(from: url) == WidgetNoteDeepLink.Target(kind: note.kind, id: note.id))
+        }
+    }
+
+    @Test func deepLinkRejectsMalformedURLs() {
+        let id = UUID()
+        let bad = [
+            "https://note?kind=highlight&id=\(id.uuidString)",
+            "tomeet://book?kind=highlight&id=\(id.uuidString)",
+            "tomeet://note?kind=bookmark&id=\(id.uuidString)",
+            "tomeet://note?kind=highlight&id=not-a-uuid",
+            "tomeet://note?kind=highlight",
+        ]
+        for raw in bad {
+            let url = URL(string: raw)!
+            #expect(WidgetNoteDeepLink.target(from: url) == nil, "\(raw)")
+        }
+    }
+
+    @Test func routerResolvesHighlightToBookLocation() throws {
+        let container = try makeMirrorContainer()
+        let context = container.mainContext
+        let book = Book(title: "小王子", author: "圣埃克苏佩里", format: .epub)
+        context.insert(book)
+        let highlight = Highlight(
+            bookID: book.id,
+            chapterIndex: 3,
+            charOffset: 56,
+            length: 4,
+            color: .yellow,
+            text: "原文",
+            note: "高亮备注"
+        )
+        context.insert(highlight)
+        try context.save()
+
+        let url = URL(string: "tomeet://note?kind=highlight&id=\(highlight.id.uuidString)")!
+        let destination = WidgetNoteRouter.destination(for: url, in: context)
+
+        #expect(destination == .openBook(
+            bookID: book.id,
+            location: ReaderLocation(chapterIndex: 3, charOffset: 56)
+        ))
+    }
+
+    @Test func routerResolvesReflectionToItsBook() throws {
+        let container = try makeMirrorContainer()
+        let context = container.mainContext
+        let book = Book(title: "活着", author: "余华", format: .epub)
+        context.insert(book)
+        let reflection = Reflection(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            bookID: book.id,
+            bookTitle: book.title,
+            rating: 5,
+            note: "读后感"
+        )
+        context.insert(reflection)
+        try context.save()
+
+        let url = URL(string: "tomeet://note?kind=reflection&id=\(reflection.id.uuidString)")!
+        let destination = WidgetNoteRouter.destination(for: url, in: context)
+
+        #expect(destination == .openBook(bookID: book.id, location: nil))
+    }
+
+    @Test func routerFallsBackToNoteTabWhenNoteOrBookMissing() throws {
+        let container = try makeMirrorContainer()
+        let context = container.mainContext
+        let book = Book(title: "活着", author: "余华", format: .epub)
+        context.insert(book)
+        let orphan = Reflection(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            bookID: UUID(),
+            bookTitle: "已删除的书",
+            rating: nil,
+            note: "孤立的读后感"
+        )
+        context.insert(orphan)
+        try context.save()
+
+        let missingNoteURL = URL(string: "tomeet://note?kind=highlight&id=\(UUID().uuidString)")!
+        #expect(WidgetNoteRouter.destination(for: missingNoteURL, in: context) == .noteTab)
+
+        let orphanURL = URL(string: "tomeet://note?kind=reflection&id=\(orphan.id.uuidString)")!
+        #expect(WidgetNoteRouter.destination(for: orphanURL, in: context) == .noteTab)
+
+        let foreignURL = URL(string: "https://example.com/note?id=\(UUID().uuidString)")!
+        #expect(WidgetNoteRouter.destination(for: foreignURL, in: context) == .none)
     }
 
     @Test func syncWritesMirrorAndTracksDeletion() throws {

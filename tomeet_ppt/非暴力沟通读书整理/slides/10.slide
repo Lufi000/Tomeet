@@ -1,0 +1,44 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第五章 · 个人成长的三个阶段</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      从"情感的奴隶"到"生活的主人"
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', marginTop: 44 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>第一阶段</Text>
+        <Text style={{ fontSize: 40, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 14, lineHeight: 1.25 }}>情感的奴隶</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 20, lineHeight: 1.7 }}>相信让他人快乐是自己的义务——别人不高兴，自己就感到不安。此时，我们特别容易把亲人看作负担。</Text>
+      </Box>
+      <Box style={{ width: 60, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>→</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>第二阶段</Text>
+        <Text style={{ fontSize: 40, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 14, lineHeight: 1.25 }}>面目可憎</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 20, lineHeight: 1.7 }}>发现为他人的情绪负责，牺牲自己迎合他人，代价实在很大。于是不愿再为他人负责，态度生硬："这是你自己的问题！"</Text>
+      </Box>
+      <Box style={{ width: 60, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>→</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>第三阶段</Text>
+        <Text style={{ fontSize: 40, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 14, lineHeight: 1.25 }}>生活的主人</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 20, lineHeight: 1.7 }}>乐于互助——出于爱，而非恐惧、内疚或惭愧。我们对自己的意愿、感受和行动负有完全的责任，但无法为他人负责。</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ flex: 1, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 26, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.6, textAlign: 'center' }}>
+        真诚待人比委曲求全更为可贵——<br />如果别人感到不安，我们可以认真倾听，但无须责备自己。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>10 · 20</Text>
+  </Box>
+</Slide>

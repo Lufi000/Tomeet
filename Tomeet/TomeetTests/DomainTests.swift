@@ -41,39 +41,6 @@ struct ReadingStatsTests {
     }
 }
 
-@Suite("Discovery")
-struct DiscoveryTests {
-    private let candidates = [
-        DiscoverableBook(id: UUID(), title: "Self Book", author: "A", themes: ["know-yourself"],
-                         summary: nil, isPublicDomain: true, estimatedMinutes: 180),
-        DiscoverableBook(id: UUID(), title: "Long Book", author: "B", themes: ["history"],
-                         summary: nil, isPublicDomain: true, estimatedMinutes: 900),
-        DiscoverableBook(id: UUID(), title: "Upload", author: "C", themes: ["love"],
-                         summary: nil, isPublicDomain: false, estimatedMinutes: 120),
-    ]
-
-    @Test func filtersAndReasonsComeFromRealMatches() {
-        var preference = DiscoveryPreference()
-        preference.themes = ["know-yourself"]
-        let results = RecommendationEngine.recommend(candidates: candidates, preference: preference, history: [])
-        #expect(results.count == 1)
-        #expect(results.first?.reason.contains("Same theme") == true)
-    }
-
-    @Test func startedBooksAreExcluded() {
-        let history = [DiscoveryHistoryItem(bookID: candidates[0].id, title: "Self Book", themes: ["know-yourself"])]
-        let results = RecommendationEngine.recommend(candidates: candidates, preference: .all, history: history)
-        #expect(!results.contains { $0.bookID == candidates[0].id })
-    }
-
-    @Test func uploadsCanBeTurnedOff() {
-        var preference = DiscoveryPreference()
-        preference.includeUploads = false
-        let results = RecommendationEngine.recommend(candidates: candidates, preference: preference, history: [])
-        #expect(!results.contains { $0.bookID == candidates[2].id })
-    }
-}
-
 @Suite("Shelf filter")
 struct ShelfFilterTests {
     @Test func catalogBooksArePublicDomain() {

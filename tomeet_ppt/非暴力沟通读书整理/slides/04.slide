@@ -1,0 +1,60 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>全书核心 · 非暴力沟通模式</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      说话的全部框架：观察、感受、需要、请求
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', marginTop: 40 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>01</Text>
+        <Text style={{ fontSize: 44, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 12, lineHeight: 1.2 }}>观察</Text>
+        <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 10 }}>OBSERVATION</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 18, lineHeight: 1.65 }}>只说事实，不贴标签。描述发生的事情，不加判断与评估。</Text>
+      </Box>
+      <Box style={{ width: 56, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 28, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>→</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>02</Text>
+        <Text style={{ fontSize: 44, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 12, lineHeight: 1.2 }}>感受</Text>
+        <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 10 }}>FEELING</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 18, lineHeight: 1.65 }}>说出情绪，而不是评价。"我觉得"后面，常常跟的是想法。</Text>
+      </Box>
+      <Box style={{ width: 56, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 28, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>→</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>03</Text>
+        <Text style={{ fontSize: 44, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 12, lineHeight: 1.2 }}>需要</Text>
+        <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 10 }}>NEED</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 18, lineHeight: 1.65 }}>感受的根源在自己身上——说清是自己的什么需要导致了感受。</Text>
+      </Box>
+      <Box style={{ width: 56, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 28, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>→</Text>
+      </Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 30, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>04</Text>
+        <Text style={{ fontSize: 44, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 12, lineHeight: 1.2 }}>请求</Text>
+        <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 10 }}>REQUEST</Text>
+        <Text style={{ fontSize: 16, color: '#302A28', marginTop: 18, lineHeight: 1.65 }}>具体、可执行，并且允许对方说不——请求不是命令。</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ marginTop: 36, background: '#E7E3D2', borderRadius: 16, padding: '24px 32px' }}>
+      <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>完整示范 · 一位母亲对青春期儿子说的话</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560' }}>四要素既用来表达自己，也用来倾听他人</Text>
+      </Box>
+      <Text style={{ fontSize: 20, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 14, lineHeight: 1.7 }}>
+        "费利克斯，看到咖啡桌下的两只脏袜子和电视机旁的三只（观察），我不太高兴（感受），因为我看重整洁（需要）。你是否愿意将袜子拿到房间或放进洗衣机？（请求）"
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>04 · 20</Text>
+  </Box>
+</Slide>

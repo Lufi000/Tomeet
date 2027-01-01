@@ -50,6 +50,39 @@ struct OpenAICompatibleChatService: ChatService {
         }
     }
 
+    /// 自定义 provider 若是推理模型，`reasoning_content` 与正文分开返回。
+    func replyEvents(to messages: [ChatMessage], contextBook: Book?) -> AsyncThrowingStream<ChatStreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let request = try buildRequest(messages: messages)
+                    let (bytes, response) = try await session.bytes(for: request)
+                    guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                        throw ChatServiceError.http(
+                            statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1
+                        )
+                    }
+                    for try await line in bytes.lines {
+                        try Task.checkCancellation()
+                        guard let data = DeepSeekChatService.sseData(from: line),
+                              let payload = try DeepSeekChatService.ssePayload(from: data)
+                        else { continue }
+                        if let reasoning = payload.reasoning, !reasoning.isEmpty {
+                            continuation.yield(.reasoning(reasoning))
+                        }
+                        if let content = payload.content, !content.isEmpty {
+                            continuation.yield(.text(content))
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     func buildRequest(messages: [ChatMessage]) throws -> URLRequest {
         guard let endpoint = Self.endpoint(from: baseURL) else {
             throw URLError(.badURL)

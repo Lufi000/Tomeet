@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第十章 · 充分表达愤怒</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      愤怒是一个信号：它指向你没被满足的需要
+    </Text>
+    <Text style={{ fontSize: 16, color: '#302A28', marginTop: 16, lineHeight: 1.6 }}>
+      让我们生气的不是别人的行为，是我们脑中的指责——"他应该""他混蛋"。指责让人自我保护，需要反而更难满足。
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 32 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>①</Text>
+        <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>停下来</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>除了呼吸，什么都别做。先不急着指责或惩罚。</Text>
+      </Box>
+      <Box style={{ width: 44 }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>②</Text>
+        <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>留意指责的想法</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>"这太不公平了！""她是种族歧视！"——想法正在点燃怒火。</Text>
+      </Box>
+      <Box style={{ width: 44 }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>③</Text>
+        <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>体会自己的需要</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>指责是尚未满足的需要的可悲表达：也许我需要接纳、平等、尊重。</Text>
+      </Box>
+      <Box style={{ width: 44 }} />
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Text style={{ fontSize: 24, color: '#856940', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.2 }}>④</Text>
+        <Text style={{ fontSize: 20, color: '#302A28', fontWeight: 'bold', marginTop: 10 }}>表达感受和需要</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8, lineHeight: 1.6 }}>"注意到这些，我有些不安，因为我很看重平等。"</Text>
+      </Box>
+    </Box>
+
+    <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 24, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', lineHeight: 1.5 }}>
+        旧句式："我生气是因为他们……"
+      </Text>
+      <Text style={{ fontSize: 34, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 16, lineHeight: 1.4 }}>
+        新句式："我生气是因为我需要……"
+      </Text>
+    </Box>
+
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+    <Text style={{ fontSize: 15, color: '#302A28', marginTop: 20, lineHeight: 1.6 }}>
+      表达之前先倾听：对方还处于情绪中时，先体会他的感受和需要——得到理解的人，才听得进你的心声。
+    </Text>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>15 · 20</Text>
+  </Box>
+</Slide>

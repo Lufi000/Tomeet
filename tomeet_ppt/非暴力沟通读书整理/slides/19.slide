@@ -1,0 +1,80 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>附录 · 非暴力沟通模式</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      把模式带回家：一表说话，一表听人
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 36, flex: 1 }}>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: 48 }}>
+        <Text style={{ fontSize: 24, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>诚实地表达自己</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8 }}>而不批评、指责</Text>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 20, flex: 1, justifyContent: 'space-between' }}>
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>观察</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"当我（看到 / 听到）……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>感受</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"我感到……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>需要</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"因为我需要 / 看重……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>请求</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"你是否愿意……？"</Text>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box style={{ width: 1, background: '#CFC9B4' }} />
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 48 }}>
+        <Text style={{ fontSize: 24, color: '#522C24', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>关切地倾听他人</Text>
+        <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 8 }}>而不解读为批评或指责</Text>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 20, flex: 1, justifyContent: 'space-between' }}>
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>观察</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"当你（看到 / 听到）……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>感受</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"你感到……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>需要</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"因为你需要 / 看重……"</Text>
+          </Box>
+          <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+          <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={{ fontSize: 18, color: '#302A28', fontWeight: 'bold', width: 88 }}>请求</Text>
+            <Text style={{ fontSize: 16, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK' }}>"你是否愿意……？"</Text>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 24 }}>
+      <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>不做评判</Text></Box>
+      <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>感受 ≠ 想法</Text></Box>
+      <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px', marginRight: 12 }}><Text style={{ fontSize: 15, color: '#302A28' }}>感受源于需要</Text></Box>
+      <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '8px 16px' }}><Text style={{ fontSize: 15, color: '#302A28' }}>请求 ≠ 命令</Text></Box>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#6A6560' }}>非暴力沟通的精髓在于对四要素的觉察，而不在于使用什么字眼。</Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>19 · 20</Text>
+  </Box>
+</Slide>

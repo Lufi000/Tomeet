@@ -1,0 +1,45 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: '72px 80px 64px', position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+    <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.08em' }}>
+        读书整理 <span style={{ color: '#522C24' }}>·</span> READING NOTES
+      </Text>
+      <Text style={{ fontSize: 14, color: '#6A6560' }}>马歇尔·卢森堡 著 · 阮胤华 译</Text>
+    </Box>
+
+    <Box style={{ display: 'flex', flexDirection: 'column' }}>
+      <Text style={{ fontSize: 15, color: '#6A6560', letterSpacing: '0.35em' }}>NONVIOLENT COMMUNICATION</Text>
+      <Text style={{ fontSize: 140, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1.12, marginTop: 20 }}>
+        非暴力沟通
+      </Text>
+      <Text style={{ fontSize: 24, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 26, lineHeight: 1.5 }}>
+        暴力消退后，自然流露的爱 —— 一种让爱融入生活的沟通方式
+      </Text>
+    </Box>
+
+    <Box style={{ display: 'flex', flexDirection: 'column' }}>
+      <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+      <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 28 }}>
+        <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 24, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>观察</Text>
+          <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 8 }}>OBSERVATION</Text>
+        </Box>
+        <Box style={{ width: 1, height: 52, background: '#CFC9B4', margin: '0 40px' }} />
+        <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 24, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>感受</Text>
+          <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 8 }}>FEELING</Text>
+        </Box>
+        <Box style={{ width: 1, height: 52, background: '#CFC9B4', margin: '0 40px' }} />
+        <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 24, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>需要</Text>
+          <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 8 }}>NEED</Text>
+        </Box>
+        <Box style={{ width: 1, height: 52, background: '#CFC9B4', margin: '0 40px' }} />
+        <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 24, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>请求</Text>
+          <Text style={{ fontSize: 12, color: '#6A6560', letterSpacing: '0.18em', marginTop: 8 }}>REQUEST</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+</Slide>

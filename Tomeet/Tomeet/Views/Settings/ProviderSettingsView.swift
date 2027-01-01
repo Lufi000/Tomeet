@@ -46,7 +46,7 @@ struct ProviderSettingsView: View {
                     editing = nil
                     showsEditor = true
                 } label: {
-                    Label("Add your own provider", systemImage: "plus")
+                    Label("Add Provider", systemImage: "plus")
                 }
                 .tint(Theme.accent)
             } footer: {
@@ -137,7 +137,8 @@ struct ProviderSettingsView: View {
     }
 }
 
-/// 新建 / 编辑。编辑时 key 栏永远留空 —— 想换 key 就重新输一次。
+/// 新建 / 编辑。非 Custom 预设只露 Model 和 key —— 端点替用户填好。
+/// 编辑时 key 栏永远留空 —— 想换 key 就重新输一次。
 private struct ProviderEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -145,11 +146,14 @@ private struct ProviderEditorSheet: View {
     let config: LLMProviderConfig?
     let onSaved: () -> Void
 
+    @State private var presetID = ProviderPreset.all[0].id
     @State private var name = ""
     @State private var baseURL = ""
     @State private var model = ""
     @State private var key = ""
     @State private var errorMessage: String?
+
+    private var isCustom: Bool { presetID == ProviderPreset.customID }
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
@@ -160,23 +164,47 @@ private struct ProviderEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Name") {
-                    TextField("My provider", text: $name)
+                Section {
+                    Picker("Provider", selection: Binding(
+                        get: { presetID },
+                        set: {
+                            presetID = $0
+                            applyPreset($0)
+                        }
+                    )) {
+                        ForEach(ProviderPreset.all) { preset in
+                            Text(preset.displayName).tag(preset.id)
+                        }
+                    }
+                } footer: {
+                    Text("Just paste your API key — everything else is preset.")
+                        .tText(.hint)
+                }
+
+                if isCustom {
+                    Section("Name") {
+                        TextField("My provider", text: $name)
+                    }
+
+                    Section {
+                        TextField("https://api.example.com/v1", text: $baseURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                    } header: {
+                        Text("Endpoint")
+                    } footer: {
+                        Text("A base URL is enough. We call its /chat/completions endpoint with your key.")
+                            .tText(.hint)
+                    }
                 }
 
                 Section {
-                    TextField("https://api.example.com/v1", text: $baseURL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
                     TextField("Model name", text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
-                    Text("Endpoint")
-                } footer: {
-                    Text("A base URL is enough. We call its /chat/completions endpoint with your key.")
-                        .tText(.hint)
+                    Text("Model")
                 }
 
                 Section {
@@ -206,6 +234,10 @@ private struct ProviderEditorSheet: View {
                 name = config.name
                 baseURL = config.baseURL
                 model = config.model
+                let matched = ProviderPreset.matching(baseURL: config.baseURL)
+                if matched.id != presetID {
+                    presetID = matched.id
+                }
             }
             .alert("Couldn't save", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -216,6 +248,14 @@ private struct ProviderEditorSheet: View {
                 Text(errorMessage ?? "")
             }
         }
+    }
+
+    /// 切预设 = 端点、名字、默认模型一键到位；Custom 不动已有字段。
+    private func applyPreset(_ id: String) {
+        guard let preset = ProviderPreset.named(id), preset.id != ProviderPreset.customID else { return }
+        name = preset.name
+        baseURL = preset.baseURL
+        model = preset.defaultModel
     }
 
     private func save() {

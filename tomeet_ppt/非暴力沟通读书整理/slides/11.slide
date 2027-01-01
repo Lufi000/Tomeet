@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第六章 · 请求帮助</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      请求要具体，并且允许对方说不
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ flex: 1.15, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', paddingRight: 44 }}>
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 68, lineHeight: 1.2 }}>01</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 19, color: '#302A28', fontWeight: 'bold' }}>说"要什么"，不说"不要什么"</Text>
+            <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 8, lineHeight: 1.65 }}>太太请先生"少花一些时间在工作上"，三个星期后，他报名了高尔夫球比赛。说清楚她想要的——"每周至少有一个晚上在家陪我和孩子"，期待才落得了地。</Text>
+          </Box>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 68, lineHeight: 1.2 }}>02</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 19, color: '#302A28', fontWeight: 'bold' }}>请对方说出他的理解</Text>
+            <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 8, lineHeight: 1.65 }}>"麻烦你说一遍我刚才请你做的事好吗？"理解有偏差时，就有机会补充。得到反馈先道谢："谢谢你给我反馈。我想我说得不够清楚。"</Text>
+          </Box>
+        </Box>
+        <Box style={{ width: '100%', height: 1, background: '#CFC9B4' }} />
+        <Box style={{ display: 'flex', flexDirection: 'row' }}>
+          <Text style={{ fontSize: 30, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', width: 68, lineHeight: 1.2 }}>03</Text>
+          <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 19, color: '#302A28', fontWeight: 'bold' }}>说清想了解哪类反应</Text>
+            <Text style={{ fontSize: 15, color: '#6A6560', marginTop: 8, lineHeight: 1.65 }}>对方的此刻感受、对方正在想什么、是否接受请求——三者说清其一。集体讨论也一样：说清发言想得到怎样的反馈。</Text>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1 }}>
+        <Box style={{ background: '#E7E3D2', borderRadius: 16, padding: '28px 32px' }}>
+          <Text style={{ fontSize: 22, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体' }}>请求，还是命令？</Text>
+          <Text style={{ fontSize: 16, color: '#302A28', marginTop: 14, lineHeight: 1.7 }}>
+            请求没有被满足时，如果你开始批评指责，或者想利用对方的内疚——那就是命令。
+          </Text>
+          <Text style={{ fontSize: 16, color: '#302A28', marginTop: 12, lineHeight: 1.7 }}>
+            <span style={{ color: '#522C24', fontWeight: 'bold' }}>体会是什么让对方无法说"是"，才是请求。</span>
+          </Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 24, lineHeight: 1.7 }}>
+          儿子布拉特不肯倒垃圾，"这是你的任务"天天提醒也无济于事。放下这句话，认真听他讲完为什么不愿意——从那以后，他每天都主动倒垃圾。
+        </Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>11 · 20</Text>
+  </Box>
+</Slide>

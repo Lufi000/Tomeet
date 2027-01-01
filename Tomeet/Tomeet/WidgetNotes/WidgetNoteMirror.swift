@@ -31,7 +31,10 @@ enum WidgetNoteMirror {
                 bookTitle: title,
                 kind: .highlight,
                 color: WidgetNoteColor(rawValue: highlight.color.rawValue),
-                date: highlight.createdAt
+                date: highlight.createdAt,
+                bookID: highlight.bookID,
+                chapterIndex: highlight.chapterIndex,
+                charOffset: highlight.charOffset
             ))
         }
 
@@ -48,7 +51,8 @@ enum WidgetNoteMirror {
                 bookTitle: title,
                 kind: .reflection,
                 color: nil,
-                date: reflection.date
+                date: reflection.date,
+                bookID: reflection.bookID
             ))
         }
 

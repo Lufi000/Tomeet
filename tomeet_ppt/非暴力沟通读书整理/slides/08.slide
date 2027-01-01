@@ -1,0 +1,60 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第四章 · 体会和表达感受</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      感受不等于想法：先给情绪找到准确的词
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 34, flex: 1 }}>
+      <Box style={{ width: 460, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>想法 · 评价而非感受</Text>
+          <Text style={{ fontSize: 19, color: '#6A6560', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"我觉得我吉他弹得不好。"</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 26 }}>
+          <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.1em' }}>感受 · 说出真实的情绪</Text>
+          <Text style={{ fontSize: 19, color: '#302A28', fontFamily: '方正书宋_GBK', eaFontFamily: '方正书宋_GBK', marginTop: 8, lineHeight: 1.6 }}>"作为吉他手，我很郁闷。"</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column', marginTop: 32 }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>这些词不是感受，是对他人行为的判断</Text>
+          <Box style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>被忽略</Text></Box>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>被误解</Text></Box>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>被打扰</Text></Box>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>被拒绝</Text></Box>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>不被重视</Text></Box>
+            <Box style={{ border: '1px solid #CFC9B4', borderRadius: 4, padding: '6px 14px', marginRight: 10, marginBottom: 10 }}><Text style={{ fontSize: 14, color: '#302A28' }}>得不到支持</Text></Box>
+          </Box>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 8, lineHeight: 1.6 }}>示弱（说出感受）有助于解决冲突，还能改善工作关系。</Text>
+        </Box>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 48 }}>
+        <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>建立表达感受的词汇表</Text>
+        <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 14 }}>
+          <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#302A28', fontWeight: 'bold' }}>需要得到满足时</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.9 }}>兴奋 · 喜悦 · 欣喜 · 甜蜜 · 感动 · 欣慰<br />踏实 · 温暖 · 放心 · 平静 · 自在 · 安全</Text>
+          </Box>
+          <Box style={{ width: 1, background: '#CFC9B4', margin: '0 28px' }} />
+          <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#302A28', fontWeight: 'bold' }}>需要没有得到满足时</Text>
+            <Text style={{ fontSize: 15, color: '#302A28', marginTop: 10, lineHeight: 1.9 }}>害怕 · 着急 · 沮丧 · 恼怒 · 寂寞 · 失望<br />尴尬 · 妒忌 · 疲惫 · 震惊 · 困惑 · 郁闷</Text>
+          </Box>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-end', marginTop: 40 }}>
+          <Text style={{ fontSize: 88, color: '#1A1A18', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1 }}>17 : 1</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 14, lineHeight: 1.7 }}>
+          医院的一个项目先被医生以 17 : 1 否决。一位负责人放下"决不能示弱"的念头，开口说"我忐忑不安"——再次投票，同一批医生以 17 : 1 通过。<span style={{ color: '#522C24', fontWeight: 'bold' }}>示弱的力量，在于它把人重新连在一起。</span>
+        </Text>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>08 · 20</Text>
+  </Box>
+</Slide>

@@ -1,0 +1,47 @@
+<Slide style={{ width: 1280, height: 720, background: '#F1EFE3', padding: 60, position: 'relative', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 14, color: '#522C24', letterSpacing: '0.06em' }}>第八章 · 倾听的力量</Text>
+    <Box style={{ width: '100%', height: 1, background: '#CFC9B4', marginTop: 12 }} />
+    <Text style={{ fontSize: 36, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 30, lineHeight: 1.2 }}>
+      被倾听的人，才能听见别人
+    </Text>
+
+    <Box style={{ display: 'flex', flexDirection: 'row', marginTop: 36, flex: 1 }}>
+      <Box style={{ width: 470, display: 'flex', flexDirection: 'column' }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-end' }}>
+          <Text style={{ fontSize: 92, color: '#1A1A18', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', lineHeight: 1 }}>35</Text>
+          <Text style={{ fontSize: 28, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginLeft: 12, paddingBottom: 6 }}>分钟</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#302A28', marginTop: 18, lineHeight: 1.7 }}>
+          戒毒中心的深夜，一名刚吸过毒的男子把她摔倒在地，刀架在喉咙上。她全神贯注体会他的感受和需要——"得不到别人的尊重，你是不是很气愤？"对话持续约 35 分钟，他收起了刀，她还帮他在另一个戒毒中心找到了住处。
+        </Text>
+        <Text style={{ fontSize: 16, color: '#522C24', fontWeight: 'bold', marginTop: 18, lineHeight: 1.6 }}>
+          在生气的人面前，永远不要说"不过""可是""但是"。
+        </Text>
+      </Box>
+
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingLeft: 52, justifyContent: 'space-between' }}>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Box style={{ width: 40, height: 2, background: '#CDA263' }} />
+          <Text style={{ fontSize: 20, color: '#302A28', fontFamily: '方正新楷体简体', eaFontFamily: '方正新楷体简体', marginTop: 18, lineHeight: 1.65 }}>
+            "一旦有人倾听，看起来无法解决的问题就有了解决办法，千头万绪的思路也会变得清晰起来。"
+          </Text>
+          <Text style={{ fontSize: 14, color: '#6A6560', marginTop: 12 }}>—— 卡尔·罗杰斯，心理学家</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>倾听预防潜在的暴力</Text>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 8, lineHeight: 1.65 }}>一位警官押人时遭 60 人围堵。他逐句反馈人群的感受和需要——"你们认为这是种族歧视？"几分钟后，他们让开了一条路。</Text>
+        </Box>
+        <Box style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text style={{ fontSize: 14, color: '#6A6560', letterSpacing: '0.1em' }}>别人说"不"，或保持沉默时</Text>
+          <Text style={{ fontSize: 15, color: '#302A28', marginTop: 8, lineHeight: 1.65 }}>那不是在拒绝你这个人——体会是什么让他无法答应。沉默也一样：有位沉默三个月的病人，最终递来一张纸条——"请帮我说出心里话。"</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 20, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>《非暴力沟通》读书整理</Text>
+    <Text style={{ fontSize: 14, color: '#6A6560' }}>13 · 20</Text>
+  </Box>
+</Slide>
